@@ -92,6 +92,18 @@ export const ANIMALS = [
   { id: 18, type: "animal_18", name: "水豚", group: "earth", emoji: "🦫", particle: "🍊", bg: "#f4e6d8", color: "#b45309", img: "./assets/animals/animal_18.png", bio: "頭頂橘子的情緒穩定大師，泡溫泉最快樂。" },
   { id: 19, type: "animal_19", name: "刺蝟", group: "earth", emoji: "🦔", particle: "🌰", bg: "#f2e7dc", color: "#a16207", img: "./assets/animals/animal_19.png", bio: "外表有點刺刺的，其實內心軟萌又害羞。" },
   { id: 20, type: "animal_20", name: "企鵝", group: "cool", emoji: "🐧", particle: "❄️", bg: "#dceeff", color: "#0284c7", img: "./assets/animals/animal_20.png", bio: "穿著燕尾服的小紳士，溜冰速度全場第一！" },
+
+  // 新增 10 種 Q 版萌寵 (21-30)
+  { id: 21, type: "animal_21", name: "小老虎", group: "warm", emoji: "🐯", particle: "🔥", bg: "#ffe8c7", color: "#ea580c", img: "./assets/animals/animal_21.png", bio: "額頭寫著「王」字的小霸主，吼起來超可愛！" },
+  { id: 22, type: "animal_22", name: "小海豹", group: "cool", emoji: "🦭", particle: "🫧", bg: "#e8f2f8", color: "#64748b", img: "./assets/animals/animal_22.png", bio: "圓滾滾像顆奶油大福，最愛拍手「歐歐」叫！" },
+  { id: 23, type: "animal_23", name: "小浣熊", group: "earth", emoji: "🦝", particle: "🍇", bg: "#eaecee", color: "#52525b", img: "./assets/animals/animal_23.png", bio: "戴著黑色小眼罩的零食怪盜，其實超愛乾淨。" },
+  { id: 24, type: "animal_24", name: "小海獺", group: "earth", emoji: "🦦", particle: "🐚", bg: "#f2e2d4", color: "#9a3412", img: "./assets/animals/animal_24.png", bio: "睡覺一定要牽著好朋友的手才不會漂走喔！" },
+  { id: 25, type: "animal_25", name: "小倉鼠", group: "warm", emoji: "🐹", particle: "🌻", bg: "#ffefd6", color: "#d97706", img: "./assets/animals/animal_25.png", bio: "腮幫子塞滿了向日葵瓜子，圓得像小麻糬。" },
+  { id: 26, type: "animal_26", name: "小羊駝", group: "pink", emoji: "🦙", particle: "☁️", bg: "#fff4ec", color: "#c084fc", img: "./assets/animals/animal_26.png", bio: "頂著超蓬鬆雲朵瀏海，走到哪都自帶濾鏡。" },
+  { id: 27, type: "animal_27", name: "小棕熊", group: "earth", emoji: "🐻", particle: "🍯", bg: "#efe0d1", color: "#78350f", img: "./assets/animals/animal_27.png", bio: "抱抱手感一級棒的暖男，最喜歡甜甜蜂蜜！" },
+  { id: 28, type: "animal_28", name: "小海龜", group: "cool", emoji: "🐢", particle: "💚", bg: "#dff7e4", color: "#16a34a", img: "./assets/animals/animal_28.png", bio: "慢條斯理的海洋探險家，笑容超有療癒力。" },
+  { id: 29, type: "animal_29", name: "小獨角獸", group: "pink", emoji: "🦄", particle: "🦄", bg: "#fbe8ff", color: "#a855f7", img: "./assets/animals/animal_29.png", bio: "帶著閃亮彩虹小角，聽說遇見牠會有好運！" },
+  { id: 30, type: "animal_30", name: "小蜜蜂", group: "warm", emoji: "🐝", particle: "🌼", bg: "#fff7c2", color: "#ca8a04", img: "./assets/animals/animal_30.png", bio: "每天勤勞「嗡嗡」採花蜜的元氣小可愛。" },
 ];
 
 export const ANIMAL_MAP = Object.fromEntries([
@@ -386,7 +398,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
 
   return {
     level: safeLevel,
-    cols: 8, rows: 10, animalTypes: 20,
+    cols: 8, rows: 10, animalTypes: Math.min(ANIMALS.length, 20 + Math.floor(endlessOffset / 2) * 2),
     gravity: endlessGravities[endlessOffset % endlessGravities.length],
     timeLimit: Math.max(92, 126 - timeReduction) + extraTime,
     moveLimit: withMoveLimit(10, 8, stonePairs),

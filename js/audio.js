@@ -892,6 +892,59 @@ export class AudioEngine {
         this.sfxGlide("square", 780, [1020, 720], t + 0.105, 0.095, 0.14, { type: "bandpass", freq: 1520, q: 2.6 });
         break;
 
+      case "animal_21": // 小老虎：迷你可愛「嗷吼！」
+        this.sfxGlide("sawtooth", 220, [340, 155], t, 0.24, 0.22, { type: "lowpass", freq: 860, q: 2.4 });
+        this.sfxNoiseBurst(t, 0.12, 0.09, 760, 2.0);
+        this.sfxGlide("triangle", 190, [290, 145], t + 0.01, 0.22, 0.14);
+        break;
+
+      case "animal_22": // 小海豹：俏皮雙聲「歐歐！」
+        this.sfxGlide("triangle", 420, [620, 350], t, 0.1, 0.28, { type: "bandpass", freq: 920, q: 2.2 });
+        this.sfxGlide("triangle", 460, [660, 380], t + 0.115, 0.11, 0.28, { type: "bandpass", freq: 980, q: 2.2 });
+        break;
+
+      case "animal_23": // 小浣熊：調皮顫音「唧呼！」
+        this.sfxTremoloVoice("triangle", 760, 22, 68, t, 0.14, 0.2, 1600);
+        this.sfxGlide("sine", 980, [1260, 840], t + 0.1, 0.11, 0.19);
+        break;
+
+      case "animal_24": // 小海獺：軟萌高音「啾咿！」
+        this.sfxGlide("sine", 1120, [1680, 1320], t, 0.11, 0.22);
+        this.sfxGlide("sine", 1280, [1820, 1440], t + 0.1, 0.1, 0.2);
+        break;
+
+      case "animal_25": // 小倉鼠：超萌急促「嘰嘰！」
+        this.sfxGlide("sine", 1680, [2180, 1740], t, 0.075, 0.2);
+        this.sfxGlide("sine", 1780, [2280, 1820], t + 0.088, 0.075, 0.21);
+        this.sfxGlide("sine", 1860, 2080, t + 0.175, 0.06, 0.16);
+        break;
+
+      case "animal_26": // 小羊駝：溫柔鼻音哼鳴「嗯咩～」
+        this.sfxTremoloVoice("triangle", 330, 13, 28, t, 0.24, 0.22, 920);
+        this.sfxGlide("sine", 360, [430, 340], t, 0.22, 0.12);
+        break;
+
+      case "animal_27": // 小棕熊：圓潤暖男低鳴「吼嚕～」
+        this.sfxGlide("sawtooth", 155, [215, 138], t, 0.26, 0.22, { type: "lowpass", freq: 560, q: 1.8 });
+        this.sfxNoiseBurst(t, 0.11, 0.06, 480, 1.8, "lowpass");
+        break;
+
+      case "animal_28": // 小海龜：療癒水泡「咕嘟～」
+        this.sfxGlide("sine", 320, [560, 280], t, 0.12, 0.24);
+        this.sfxGlide("sine", 620, 1080, t + 0.11, 0.09, 0.16);
+        break;
+
+      case "animal_29": // 小獨角獸：夢幻閃亮「嘶嘶～✨」
+        this.sfxGlide("triangle", 660, [1320, 988, 1568], t, 0.24, 0.2);
+        this.sfxGlide("sine", 1318.5, 1975.5, t + 0.06, 0.18, 0.14);
+        this.sfxGlide("sine", 1760, 2349, t + 0.13, 0.14, 0.1);
+        break;
+
+      case "animal_30": // 小蜜蜂：元氣俏皮「嗡嗡！」
+        this.sfxTremoloVoice("sawtooth", 215, 28, 30, t, 0.12, 0.18, 920);
+        this.sfxTremoloVoice("sawtooth", 248, 30, 34, t + 0.135, 0.12, 0.18, 980);
+        break;
+
       default: // 萬能彩虹星：魔法閃亮雙連音
         this.sfxGlide("triangle", 880, 1318.5, t, 0.12, 0.18);
         this.sfxGlide("sine", 1174.66, 1760, t + 0.075, 0.15, 0.16);

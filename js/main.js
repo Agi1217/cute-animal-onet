@@ -837,7 +837,7 @@ class CuteOnetGame {
     this.dom.titleBestScore.textContent = this.prefs.bestScore.toLocaleString();
     this.dom.titleBestLevel.textContent = String(this.prefs.bestLevel);
     this.dom.titleStarCoins.textContent = `⭐${this.starCoins}`;
-    this.dom.titleDexCount.textContent = `${this.getDexUnlockedCount()}/20`;
+    this.dom.titleDexCount.textContent = `${this.getDexUnlockedCount()}/${ANIMALS.length}`;
     this.syncPrefsUI();
   }
 
@@ -1128,7 +1128,7 @@ class CuteOnetGame {
   renderDexGrid() {
     const unlocked = this.getDexUnlockedCount();
     const bonds = this.getBondsFoundCount();
-    this.dom.dexProgressText.textContent = `點擊聽叫聲！萌寵 ${unlocked}/20 · 羈絆 ${bonds}/${BOND_COMBOS.length}`;
+    this.dom.dexProgressText.textContent = `點擊聽叫聲！萌寵 ${unlocked}/${ANIMALS.length} · 羈絆 ${bonds}/${BOND_COMBOS.length}`;
 
     // 羈絆進度膠囊
     const bondFrag = document.createDocumentFragment();
