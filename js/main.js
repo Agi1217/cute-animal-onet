@@ -240,11 +240,14 @@ class CuteOnetGame {
     this.movesLeft = 0;
     this.moveLimit = 0;
     this.elapsedDailySec = 0;
+    this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
     this.freezeLeftMs = 0;
     this.feverLeftMs = 0;
     this.feverCharge = 0;
     this.bombTickAccum = 0;
     this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
     this.urgentNotified = false;
     this.brokeRecordThisRun = false;
 
@@ -1040,10 +1043,13 @@ class CuteOnetGame {
     this.moveLimit = this.levelConfig.moveLimit || totalPairs + 6;
     this.movesLeft = this.moveLimit;
     this.elapsedDailySec = 0;
+    this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
     this.freezeLeftMs = 0;
     this.feverLeftMs = 0;
     this.bombTickAccum = 0;
     this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
     this.urgentNotified = false;
 
     this.updateRecords();
@@ -1101,6 +1107,8 @@ class CuteOnetGame {
     this.audio.setUrgentTempo(false);
     this.audio.stopBgm();
     this.isBusy = false;
+    this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
     this.freezeLeftMs = 0;
     this.feverLeftMs = 0;
     this.state = "title";
@@ -1182,6 +1190,7 @@ class CuteOnetGame {
     this.sessionToken++;
     this.clearPendingTasks();
     this.isBusy = true;
+    this.autoFinishing = false;
     this.state = "cleared";
     this.effects.setFeverActive(false);
     this.effects.spawnConfettiBurst();
@@ -1342,6 +1351,7 @@ class CuteOnetGame {
     this.sessionToken++;
     this.clearPendingTasks();
     this.isBusy = true;
+    this.autoFinishing = false;
     this.state = "gameover";
     this.effects.setFeverActive(false);
     this.audio.setUrgentTempo(false);
@@ -1955,14 +1965,16 @@ class CuteOnetGame {
     this.spawnFloatingText(
       midX,
       midY,
-      isFeverAuto
-        ? `⚡ FEVER自動消! +${gained}`
-        : isWand
-          ? `🪄 魔杖消! +${gained}`
-          : isWildcardPair
-            ? `+${gained} 彩虹!`
-            : `+${gained}`,
-      isFeverActiveNow || isFeverAuto ? "fever" : "score"
+      this.autoFinishing
+        ? `✨ 自動收尾! +${gained}`
+        : isFeverAuto
+          ? `⚡ FEVER自動消! +${gained}`
+          : isWand
+            ? `🪄 魔杖消! +${gained}`
+            : isWildcardPair
+              ? `+${gained} 彩虹!`
+              : `+${gained}`,
+      isFeverActiveNow || isFeverAuto || this.autoFinishing ? "fever" : "score"
     );
     if (isSameAnimalChain) {
       this.spawnFloatingText(midX, midY - 18, `🔥 雙倍${metaA.name}爆擊!`, "bonus");
@@ -2057,8 +2069,26 @@ class CuteOnetGame {
 
       const remaining = countRemainingTiles(this.grid);
       if (remaining === 0) {
+        this.autoFinishing = false;
         this.triggerLevelClear();
         return;
+      }
+
+      // 勝利收尾：剩餘 <= 4 張（2 張或 4 張）時自動成對消除並過關！
+      if (remaining <= 4) {
+        if (!this.autoFinishing) {
+          this.autoFinishing = true;
+          this.showToast(`✨ 最後 ${remaining} 張！自動消除通關！`);
+        }
+        const finPair = findAnyMatchablePair(this.grid, null);
+        if (finPair) {
+          this.pendingFeverAutoBlast = false;
+          this.scheduleTask(() => {
+            if (this.state !== "playing") return;
+            this.clearPairWithUnlock(finPair, false, true);
+          }, 180);
+          return;
+        }
       }
 
       // 限步模式：沒步數但還有牌 -> 結束
