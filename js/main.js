@@ -1873,6 +1873,14 @@ class CuteOnetGame {
     this.dom.boardGrid.querySelectorAll(".tile.hint").forEach((el) => el.classList.remove("hint"));
   }
 
+  triggerBoardPunch(strong = false) {
+    const cls = strong ? "punch" : "punch-soft";
+    this.dom.boardStage.classList.remove("punch", "punch-soft");
+    void this.dom.boardStage.offsetWidth;
+    this.dom.boardStage.classList.add(cls);
+    setTimeout(() => this.dom.boardStage.classList.remove(cls), strong ? 280 : 200);
+  }
+
   triggerWrongShake(el) {
     if (!el) return;
     el.classList.remove("wrong");
@@ -2033,6 +2041,8 @@ class CuteOnetGame {
 
     if (defusedBomb) {
       this.audio.playBombDefuse();
+      this.triggerBoardPunch(true);
+      this.effects.spawnHeroSkillBurst("⏰", "#ffbe3b");
       this.timeLeft = Math.min(this.timeLimit, this.timeLeft + SCORE_CONFIG.bombDefuseBonusSec);
       this.spawnFloatingText(midX, midY - 26, `⏰ 拆彈 +${SCORE_CONFIG.bombDefuseBonusSec}s!`, "bonus");
     }
@@ -2081,6 +2091,8 @@ class CuteOnetGame {
         this.feverLeftMs = Math.max(this.feverLeftMs, SCORE_CONFIG.feverBurstDurationMs + extraSec);
         this.pendingFeverAutoBlast = true;
         this.audio.playFeverBurst();
+        this.effects.spawnFeverBurstWave();
+        this.triggerBoardPunch(true);
         this.showToast("⚡ Fever 大爆發！得分 ×2＋自動雷射！");
       }
     }
@@ -2112,8 +2124,15 @@ class CuteOnetGame {
       width: isWand || isFeverAuto || isWildcardPair ? 8 : 6,
       duration: 0.28,
     });
-    this.effects.spawnBurst(pA.x, pA.y, metaA.color || "#ffd154", 12, metaA.particle);
-    this.effects.spawnBurst(pB.x, pB.y, metaA.color || "#ffd154", 12, metaA.particle);
+    this.effects.spawnBurst(pA.x, pA.y, metaA.color || "#ffd154", 14, metaA.particle);
+    this.effects.spawnBurst(pB.x, pB.y, metaA.color || "#ffd154", 14, metaA.particle);
+    if (isWand || isFeverAuto || this.autoFinishing || isWildcardPair) {
+      this.effects.spawnWandMagicRing(pA.x, pA.y);
+      this.effects.spawnWandMagicRing(pB.x, pB.y);
+      this.triggerBoardPunch(true);
+    } else if (this.combo >= 3 || isSameAnimalChain) {
+      this.triggerBoardPunch(false);
+    }
 
     this.spawnFloatingText(
       midX,
@@ -2284,6 +2303,15 @@ class CuteOnetGame {
   activateHeroSkill(hero) {
     this.audio.playHeroSkill();
     this.vibrate(25);
+    this.triggerBoardPunch(true);
+    const skillColors = {
+      whale_wave: "#38bdf8",
+      dino_stomp: "#10b981",
+      capy_onsen: "#f59e0b",
+      shiba_dig: "#fb923c",
+      cat_purr: "#f472b6",
+    };
+    this.effects.spawnHeroSkillBurst(hero.emoji, skillColors[hero.skillId] || "#ffd154");
     this.showToast(`${hero.emoji} 發動「${hero.name}」：${hero.desc}！`);
     const { rows, cols } = this.levelConfig;
 
@@ -2433,6 +2461,10 @@ class CuteOnetGame {
     if (tileB) { tileB.hidden = false; this.hintPairIds.add(tileB.id); }
     this.renderFullBoard();
 
+    const pHintA = this.getCellCenterPx(pair.a.r, pair.a.c);
+    const pHintB = this.getCellCenterPx(pair.b.r, pair.b.c);
+    this.effects.spawnHintPulse(pHintA.x, pHintA.y);
+    this.effects.spawnHintPulse(pHintB.x, pHintB.y);
     this.effects.spawnLaser(this.convertPathToPixelPoints(pair.path), {
       glowColor: "#4bd8ff",
       width: 4,
@@ -2462,6 +2494,8 @@ class CuteOnetGame {
     this.isBusy = true;
 
     this.audio.playShuffle();
+    this.effects.spawnShuffleSwirl();
+    this.triggerBoardPunch(false);
     shuffleRemaining(this.grid, this.levelConfig.rows, this.levelConfig.cols, this.levelConfig.portalRow || 0);
     this.renderFullBoard(this.getAllTileIdsSet());
     this.showToast("魔法洗牌完成！✨");
@@ -2528,6 +2562,8 @@ class CuteOnetGame {
     this.updatePowerupUI();
     this.freezeLeftMs = Math.max(this.freezeLeftMs, SCORE_CONFIG.freezeDurationMs);
     this.audio.playFreeze();
+    this.effects.spawnFreezeBurst();
+    this.triggerBoardPunch(false);
     this.showToast("時間冰凍 10 秒！❄️");
     this.updateTimerAndChips();
   }

@@ -87,8 +87,187 @@ export class EffectsEngine {
         life: 0,
         maxLife: options.duration || 0.28,
       });
+
+      // 沿著雷射光束噴灑璀璨微星塵
+      const sparkPalette = options.isRainbow
+        ? ["#ff6fb5", "#ffd452", "#6ee7b7", "#67c8ff", "#c494ff"]
+        : [options.glowColor || "#ff7fb0", "#fff5b8", "#ffffff"];
+      for (let i = 0; i < seg.length - 1; i++) {
+        const a = seg[i];
+        const b = seg[i + 1];
+        const count = options.combo >= 3 ? 5 : 3;
+        for (let k = 1; k <= count; k++) {
+          const frac = k / (count + 1);
+          const sx = a.x + (b.x - a.x) * frac + (Math.random() - 0.5) * 6;
+          const sy = a.y + (b.y - a.y) * frac + (Math.random() - 0.5) * 6;
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 24 + Math.random() * 68;
+          this.particles.push({
+            x: sx,
+            y: sy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 14,
+            size: 3 + Math.random() * 3.5,
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 12,
+            color: sparkPalette[Math.floor(Math.random() * sparkPalette.length)],
+            shape: Math.random() < 0.65 ? "star" : "circle",
+            gravity: 60,
+            life: 0,
+            maxLife: 0.26 + Math.random() * 0.2,
+          });
+        }
+      }
     }
     this.ensureLoop();
+  }
+
+  // 提示放大鏡：青藍聚光雷達雙環
+  spawnHintPulse(x, y) {
+    this.rings.push({ x, y, radius: 10, maxRadius: 42, color: "#38bdf8", life: 0, maxLife: 0.42 });
+    this.rings.push({ x, y, radius: 4, maxRadius: 28, color: "#ffffff", life: -0.08, maxLife: 0.36 });
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6;
+      this.particles.push({
+        x: x + Math.cos(a) * 12,
+        y: y + Math.sin(a) * 12,
+        vx: Math.cos(a) * 38,
+        vy: Math.sin(a) * 38,
+        size: 4 + Math.random() * 2.5,
+        rotation: a,
+        rotSpeed: 6,
+        color: i % 2 === 0 ? "#7dd3fc" : "#ffffff",
+        shape: "star",
+        gravity: 0,
+        life: 0,
+        maxLife: 0.38,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  // 魔法洗牌：全場旋風星塵爆發
+  spawnShuffleSwirl() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    const colors = ["#6be0b5", "#ffd154", "#ff99c8", "#7dd3fc", "#ffffff"];
+    this.rings.push({ x: cx, y: cy, radius: 18, maxRadius: Math.min(this.width, this.height) * 0.56, color: "#6be0b5", life: 0, maxLife: 0.48 });
+    this.rings.push({ x: cx, y: cy, radius: 10, maxRadius: Math.min(this.width, this.height) * 0.4, color: "#ffe066", life: -0.06, maxLife: 0.44 });
+    for (let i = 0; i < 28; i++) {
+      const angle = (Math.PI * 2 * i) / 28;
+      const dist = 20 + Math.random() * 35;
+      const speed = 110 + Math.random() * 145;
+      this.particles.push({
+        x: cx + Math.cos(angle) * dist,
+        y: cy + Math.sin(angle) * dist,
+        vx: Math.cos(angle + 0.55) * speed,
+        vy: Math.sin(angle + 0.55) * speed,
+        size: i % 7 === 0 ? 14 : 4.5 + Math.random() * 4.5,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 14,
+        color: colors[i % colors.length],
+        shape: i % 7 === 0 ? "emoji" : "star",
+        symbol: i % 7 === 0 ? "✨" : null,
+        gravity: 35,
+        life: 0,
+        maxLife: 0.46 + Math.random() * 0.28,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  // 時間冰凍：全場冰晶雪花驟降
+  spawnFreezeBurst() {
+    const colors = ["#bae6fd", "#38bdf8", "#e0f2fe", "#ffffff"];
+    this.rings.push({
+      x: this.width / 2,
+      y: this.height * 0.25,
+      radius: 16,
+      maxRadius: Math.max(this.width, this.height) * 0.58,
+      color: "#7dd3fc",
+      life: 0,
+      maxLife: 0.55,
+    });
+    for (let i = 0; i < 26; i++) {
+      const isFlake = i % 3 === 0;
+      this.particles.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height * 0.35,
+        vx: (Math.random() - 0.5) * 55,
+        vy: 85 + Math.random() * 135,
+        size: isFlake ? 13 + Math.random() * 5 : 4 + Math.random() * 4,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 8,
+        color: colors[i % colors.length],
+        shape: isFlake ? "emoji" : "star",
+        symbol: isFlake ? "❄️" : null,
+        gravity: 40,
+        life: 0,
+        maxLife: 0.65 + Math.random() * 0.35,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  // 彩虹魔杖：雙目標彩虹魔法光環
+  spawnWandMagicRing(x, y) {
+    this.rings.push({ x, y, radius: 10, maxRadius: 48, color: "#ff7fb0", life: 0, maxLife: 0.38 });
+    this.rings.push({ x, y, radius: 6, maxRadius: 34, color: "#ffd452", life: -0.05, maxLife: 0.36 });
+    const palette = ["#ff6fb5", "#ffd452", "#6ee7b7", "#67c8ff", "#c494ff"];
+    for (let i = 0; i < 14; i++) {
+      const a = (Math.PI * 2 * i) / 14;
+      const spd = 65 + Math.random() * 95;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 20,
+        size: i % 5 === 0 ? 13 : 5 + Math.random() * 3.5,
+        rotation: a,
+        rotSpeed: 8,
+        color: palette[i % palette.length],
+        shape: i % 5 === 0 ? "emoji" : "star",
+        symbol: i % 5 === 0 ? "🌈" : null,
+        gravity: 110,
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.24,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  // 主角技能 / Fever 爆發震盪波
+  spawnHeroSkillBurst(symbol = "✨", color = "#ffd154") {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    this.rings.push({ x: cx, y: cy, radius: 14, maxRadius: Math.max(this.width, this.height) * 0.52, color, life: 0, maxLife: 0.48 });
+    this.rings.push({ x: cx, y: cy, radius: 8, maxRadius: Math.max(this.width, this.height) * 0.36, color: "#ffffff", life: -0.06, maxLife: 0.42 });
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18;
+      const spd = 85 + Math.random() * 145;
+      const isSym = i % 3 === 0;
+      this.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        size: isSym ? 17 : 5 + Math.random() * 4,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 8,
+        color: i % 2 === 0 ? color : "#ffffff",
+        shape: isSym ? "emoji" : "star",
+        symbol: isSym ? symbol : null,
+        gravity: 120,
+        life: 0,
+        maxLife: 0.56 + Math.random() * 0.26,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  spawnFeverBurstWave() {
+    this.spawnHeroSkillBurst("⚡", "#ffbe3b");
+    this.spawnConfettiBurst();
   }
 
   spawnBurst(x, y, color = "#ffd154", count = 14, themeSymbol = null) {
@@ -329,6 +508,7 @@ export class EffectsEngine {
 
     // 2. 擴散光環
     for (const ring of this.rings) {
+      if (ring.life < 0) continue;
       const t = ring.life / ring.maxLife;
       const radius = ring.radius + (ring.maxRadius - ring.radius) * this.easeOutCubic(t);
       ctx.save();

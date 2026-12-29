@@ -3103,3 +3103,26 @@ button:focus-visible {
     font-size: 13.5px;
   }
 }
+
+/* ==========================================================================
+   消除 / 道具震屏反饋動畫
+   ========================================================================== */
+.board-stage.punch-soft {
+  animation: boardPunchSoft 0.18s ease-out;
+}
+.board-stage.punch {
+  animation: boardPunchStrong 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes boardPunchSoft {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  35% { transform: translate(-1.5px, 1px) scale(1.012); }
+  70% { transform: translate(1.5px, -1px) scale(1.006); }
+}
+
+@keyframes boardPunchStrong {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(-3px, 2px) scale(1.022); }
+  45% { transform: translate(3px, -2px) scale(0.992); }
+  72% { transform: translate(-1.5px, 1px) scale(1.008); }
+}
