@@ -2312,12 +2312,18 @@ class CuteOnetGame {
       return;
     }
 
-    const wandTile = this.grid[pair.a.r]?.[pair.a.c];
-    const wandName = (ANIMAL_MAP[wandTile?.type] || {}).name || "萌寵";
+    const wandTileA = this.grid[pair.a.r]?.[pair.a.c];
+    const wandTileB = this.grid[pair.b.r]?.[pair.b.c];
+    const nameA = (ANIMAL_MAP[wandTileA?.type] || {}).name || "萌寵";
+    const nameB = (ANIMAL_MAP[wandTileB?.type] || {}).name || "萌寵";
     if (this.clearPairWithUnlock(pair, true, false)) {
       this.powerups.wand--;
       this.updatePowerupUI();
-      this.showToast(`🪄 魔杖消除：${wandName}一對！`);
+      const label =
+        wandTileA?.type === wandTileB?.type
+          ? `${nameA}一對！`
+          : `${nameA}＋${nameB}！`;
+      this.showToast(`🪄 魔杖消除：${label}`);
     }
   }
 

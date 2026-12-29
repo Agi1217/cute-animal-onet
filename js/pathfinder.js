@@ -263,11 +263,21 @@ export function findAnyMatchablePair(paddedGrid, preferredPos = null) {
       if (prefCard.type === WILDCARD_TYPE) {
         const twin = pickSamePos(allWildcards, preferredPos);
         if (twin) return { a: { r: preferredPos.r, c: preferredPos.c }, b: twin };
+        // 若只剩 1 張萬能卡，優先配對場上的奇數孤單動物
+        for (const positions of allByType.values()) {
+          if (positions.length % 2 === 1) {
+            return { a: { r: preferredPos.r, c: preferredPos.c }, b: positions[0] };
+          }
+        }
       } else {
         const unlockedTwin = pickSamePos(unlockedByType.get(prefCard.type) || [], preferredPos);
         if (unlockedTwin) return { a: { r: preferredPos.r, c: preferredPos.c }, b: unlockedTwin };
         const anyTwin = pickSamePos(allByType.get(prefCard.type) || [], preferredPos);
         if (anyTwin) return { a: { r: preferredPos.r, c: preferredPos.c }, b: anyTwin };
+        // 若使用者點選的剛好是孤單奇數牌且場上有萬能卡，直接配對消除該牌
+        if (allWildcards.length > 0) {
+          return { a: { r: preferredPos.r, c: preferredPos.c }, b: allWildcards[0] };
+        }
       }
     }
   }
