@@ -347,15 +347,51 @@
       </div>
     </section>
 
-    <!-- ============ 選關畫面 Overlay（重玩舊關刷星） ============ -->
+    <!-- ============ 選關畫面 Overlay（100 關 · 分章重玩刷星） ============ -->
     <section id="screen-levels" class="overlay-screen hidden" aria-modal="true" role="dialog">
       <div class="modal-card levels-card">
         <div class="dex-header">
-          <h2 class="modal-title">🗂 選擇關卡</h2>
+          <h2 id="levels-title" class="modal-title">🗂 選擇關卡 (1/100)</h2>
           <button id="btn-close-levels" class="dex-close-btn" type="button" aria-label="關閉選關">✕</button>
         </div>
-        <div class="levels-rule-note">可隨時重玩已解鎖關卡刷新三星！每次選關重玩道具將統一重置為 3/3/2/2。</div>
+        <div id="chapter-tabs" class="chapter-tabs"></div>
+        <div id="levels-chapter-name" class="levels-rule-note">🌸 第 1 章 · 春櫻野餐會（📖 為對話劇情關，重玩道具重置 3/3/2/2）</div>
         <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 萌寵對話過場劇情 Overlay（每 4 關登場） ============ -->
+    <section id="screen-story" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="story-stage-card" id="story-stage-card">
+        <div class="story-top-bar">
+          <span id="story-chapter-tag" class="story-chapter-tag">🌸 第 1 章</span>
+          <button id="btn-skip-story" class="story-skip-btn" type="button">跳過 ⏭</button>
+        </div>
+        <h3 id="story-title" class="story-title">誰偷吃了草莓蛋糕？</h3>
+
+        <div class="story-cast">
+          <div id="story-actor-left" class="story-actor active">
+            <div class="story-portrait-wrap">
+              <img id="story-img-left" src="./assets/animals/animal_10.png" alt="角色" draggable="false" />
+            </div>
+            <span id="story-name-left" class="story-actor-name">柴犬</span>
+          </div>
+          <div id="story-actor-right" class="story-actor dim">
+            <div class="story-portrait-wrap">
+              <img id="story-img-right" src="./assets/animals/animal_05.png" alt="角色" draggable="false" />
+            </div>
+            <span id="story-name-right" class="story-actor-name">小豬</span>
+          </div>
+        </div>
+
+        <div class="story-bubble" id="story-bubble">
+          <span id="story-speaker-badge" class="story-speaker-badge">柴犬</span>
+          <p id="story-text" class="story-text"></p>
+          <div class="story-footer-row">
+            <span id="story-progress" class="story-progress">1 / 3</span>
+            <span class="story-next-cue">點擊繼續 ▾</span>
+          </div>
+        </div>
       </div>
     </section>
 

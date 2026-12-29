@@ -2,6 +2,8 @@
  * 萌寵連連看 Cute Animal Onet — 集中設定檔（完整 A+B+C 三大玩法擴充版）
  */
 
+export const MAX_LEVEL = 100;
+
 export const STORAGE_KEYS = {
   bestScore: "cute_onet_best_score_v1",
   bestLevel: "cute_onet_best_level_v1",
@@ -212,7 +214,7 @@ export function getTodaySeedInfo() {
  * 支援模式：timed / move / daily / zen / challenge
  */
 export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed = null) {
-  const safeLevel = Math.max(1, Math.floor(level));
+  const safeLevel = Math.min(MAX_LEVEL, Math.max(1, Math.floor(level)));
   const extraTime = (perks.extra_time || 0) * 12;
   const extraWildcardPairs = perks.extra_wildcard || 0;
   const extraBonus = (perks.more_bonus || 0) * 2;
@@ -273,29 +275,37 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     };
   }
 
-  // 每 10 關：貪吃魔王 Boss 關！
+  // 每 10 關：貪吃魔王 Boss 關！（第 100 關為終極彩虹大魔王慶典關）
   if (safeLevel % 10 === 0) {
+    const isFinal = safeLevel === MAX_LEVEL;
     return {
       level: safeLevel,
       isBonusStage: false,
       isBossStage: true,
-      bossName: safeLevel >= 20 ? "暴躁浣熊魔王" : "貪吃水豚魔王",
-      bossEmoji: safeLevel >= 20 ? "🦝" : "🦫",
-      cols: 7,
-      rows: 8, // 54 可消 = 27 對
-      animalTypes: 14,
-      gravity: "down",
-      timeLimit: 115 + extraTime,
-      moveLimit: 34,
-      wildcardPairs: 2 + extraWildcardPairs,
-      bonusCount: 4 + extraBonus,
-      feverCount: 3,
-      bubbleCount: 4,
-      cookieCount: 2,
-      stonePairs: 1,
-      mysteryCount: 2,
+      isFinalStage: isFinal,
+      bossName: isFinal
+        ? "彩虹終極大魔王"
+        : safeLevel >= 60
+          ? "雪球巨熊魔王"
+          : safeLevel >= 20
+            ? "暴躁浣熊魔王"
+            : "貪吃水豚魔王",
+      bossEmoji: isFinal ? "🦄" : safeLevel >= 60 ? "🐻" : safeLevel >= 20 ? "🦝" : "🦫",
+      cols: isFinal ? 8 : 7,
+      rows: isFinal ? 10 : 8,
+      animalTypes: isFinal ? 30 : Math.min(ANIMALS.length, 14 + Math.floor(safeLevel / 10)),
+      gravity: isFinal ? "center" : "down",
+      timeLimit: (isFinal ? 140 : 115) + extraTime,
+      moveLimit: isFinal ? 52 : 34,
+      wildcardPairs: (isFinal ? 3 : 2) + extraWildcardPairs,
+      bonusCount: (isFinal ? 5 : 4) + extraBonus,
+      feverCount: isFinal ? 5 : 3,
+      bubbleCount: isFinal ? 6 : 4,
+      cookieCount: isFinal ? 3 : 2,
+      stonePairs: isFinal ? 2 : 1,
+      mysteryCount: isFinal ? 4 : 2,
       bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
-      portalRow: 4,
+      portalRow: isFinal ? 5 : 4,
       season: getSeasonForLevel(safeLevel),
     };
   }

@@ -12,6 +12,7 @@ import {
   HERO_SKILLS,
   INITIAL_POWERUPS,
   LASER_SKINS,
+  MAX_LEVEL,
   RANCH_ITEMS,
   SCORE_CONFIG,
   STORAGE_KEYS,
@@ -21,6 +22,7 @@ import {
   getStarThresholds,
   getTodaySeedInfo,
 } from "./config.js";
+import { CHAPTERS, getStoryForLevel } from "./stories.js";
 import {
   applyGravity,
   countRemainingTiles,
@@ -109,8 +111,24 @@ class CuteOnetGame {
       screenDex: document.getElementById("screen-dex"),
       screenHelp: document.getElementById("screen-help"),
       screenLevels: document.getElementById("screen-levels"),
+      screenStory: document.getElementById("screen-story"),
       screenShop: document.getElementById("screen-shop"),
       screenGameOver: document.getElementById("screen-gameover"),
+
+      // Story Cutscene
+      storyStageCard: document.getElementById("story-stage-card"),
+      storyChapterTag: document.getElementById("story-chapter-tag"),
+      btnSkipStory: document.getElementById("btn-skip-story"),
+      storyTitle: document.getElementById("story-title"),
+      storyActorLeft: document.getElementById("story-actor-left"),
+      storyActorRight: document.getElementById("story-actor-right"),
+      storyImgLeft: document.getElementById("story-img-left"),
+      storyImgRight: document.getElementById("story-img-right"),
+      storyNameLeft: document.getElementById("story-name-left"),
+      storyNameRight: document.getElementById("story-name-right"),
+      storySpeakerBadge: document.getElementById("story-speaker-badge"),
+      storyText: document.getElementById("story-text"),
+      storyProgress: document.getElementById("story-progress"),
 
       // Title + Ranch
       ranchDecorLayer: document.getElementById("ranch-decor-layer"),
@@ -135,6 +153,9 @@ class CuteOnetGame {
       btnPauseLevels: document.getElementById("btn-pause-levels"),
       btnCloseHelp: document.getElementById("btn-close-help"),
       btnCloseLevels: document.getElementById("btn-close-levels"),
+      levelsTitle: document.getElementById("levels-title"),
+      chapterTabs: document.getElementById("chapter-tabs"),
+      levelsChapterName: document.getElementById("levels-chapter-name"),
       levelsGrid: document.getElementById("levels-grid"),
       titleToggleBgm: document.getElementById("title-toggle-bgm"),
       titleToggleSfx: document.getElementById("title-toggle-sfx"),
@@ -221,6 +242,10 @@ class CuteOnetGame {
     this.state = "title";
     this.dexReturnState = "title";
     this.modalReturnState = "title";
+    this.selectedChapterId = 1;
+    this.activeStory = null;
+    this.storyLineIdx = 0;
+    this.storyOnDone = null;
     this.shopTab = "ranch";
     this.level = 1;
     this.currentRunSeed = Math.floor(Math.random() * 900000 + 100000);
@@ -433,8 +458,8 @@ class CuteOnetGame {
         this.brokeRecordThisRun = true;
       }
       if (this.level > this.prefs.bestLevel) {
-        this.prefs.bestLevel = this.level;
-        this.savePref(STORAGE_KEYS.bestLevel, this.level);
+        this.prefs.bestLevel = Math.min(MAX_LEVEL, this.level);
+        this.savePref(STORAGE_KEYS.bestLevel, this.prefs.bestLevel);
         brokeRecord = true;
         this.brokeRecordThisRun = true;
       }
@@ -662,6 +687,16 @@ class CuteOnetGame {
     this.dom.btnCloseLevels.addEventListener("click", () => this.closeLevels());
     this.dom.btnOnboardOk.addEventListener("click", () => this.dismissOnboarding());
 
+    // 過場對話劇情點擊推進 / 跳過
+    this.dom.storyStageCard.addEventListener("click", (e) => {
+      if (e.target.closest("#btn-skip-story")) return;
+      this.advanceStory();
+    });
+    this.dom.btnSkipStory.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.finishStory();
+    });
+
     // 圖鑑 & 商店
     this.dom.btnOpenDex.addEventListener("click", () => this.openDex("title"));
     this.dom.btnPauseDex.addEventListener("click", () => this.openDex("paused"));
@@ -702,7 +737,7 @@ class CuteOnetGame {
     this.dom.btnNextLevel.addEventListener("click", () => {
       this.audio.playSelect();
       const mode = this.getEffectiveMode();
-      if (mode === "daily" || mode === "challenge") {
+      if (mode === "daily" || mode === "challenge" || this.level >= MAX_LEVEL) {
         this.challengeInfo = null;
         this.returnToTitle();
       } else {
@@ -851,6 +886,7 @@ class CuteOnetGame {
     this.dom.screenDex.classList.toggle("hidden", state !== "dex");
     this.dom.screenHelp.classList.toggle("hidden", state !== "help");
     this.dom.screenLevels.classList.toggle("hidden", state !== "levels");
+    this.dom.screenStory.classList.toggle("hidden", state !== "story");
     this.dom.screenShop.classList.toggle("hidden", state !== "shop");
     this.dom.screenGameOver.classList.toggle("hidden", state !== "gameover");
   }
@@ -871,6 +907,10 @@ class CuteOnetGame {
     this.audio.initOrUnlock();
     this.audio.playSelect();
     this.modalReturnState = fromState;
+    const ch = CHAPTERS.find(
+      (c) => this.prefs.bestLevel >= c.range[0] && this.prefs.bestLevel <= c.range[1]
+    );
+    this.selectedChapterId = ch ? ch.id : 1;
     this.renderLevelsGrid();
     this.setScreenOverlay("levels");
   }
@@ -878,6 +918,79 @@ class CuteOnetGame {
   closeLevels() {
     this.audio.playSelect();
     this.setScreenOverlay(this.modalReturnState);
+  }
+
+  // ==================== 過場對話劇情系統（每 4 關登場） ====================
+
+  playStory(story, onDone = null) {
+    if (!story) {
+      if (onDone) onDone();
+      return;
+    }
+    this.activeStory = story;
+    this.storyLineIdx = 0;
+    this.storyOnDone = onDone;
+
+    const leftMeta = ANIMAL_MAP[story.left];
+    const rightMeta = ANIMAL_MAP[story.right];
+    this.dom.storyChapterTag.textContent = story.chapter;
+    this.dom.storyTitle.textContent = story.title;
+    this.dom.storyImgLeft.src = leftMeta.img;
+    this.dom.storyImgLeft.alt = leftMeta.name;
+    this.dom.storyNameLeft.textContent = leftMeta.name;
+    this.dom.storyImgRight.src = rightMeta.img;
+    this.dom.storyImgRight.alt = rightMeta.name;
+    this.dom.storyNameRight.textContent = rightMeta.name;
+
+    this.setScreenOverlay("story");
+    this.renderStoryLine();
+  }
+
+  renderStoryLine() {
+    if (!this.activeStory) return;
+    const line = this.activeStory.lines[this.storyLineIdx];
+    const isLeft = line.speaker === "left";
+    const meta = ANIMAL_MAP[isLeft ? this.activeStory.left : this.activeStory.right];
+
+    this.dom.storyActorLeft.classList.toggle("active", isLeft);
+    this.dom.storyActorLeft.classList.toggle("dim", !isLeft);
+    this.dom.storyActorRight.classList.toggle("active", !isLeft);
+    this.dom.storyActorRight.classList.toggle("dim", isLeft);
+
+    this.dom.storySpeakerBadge.textContent = `${meta.emoji} ${meta.name}`;
+    this.dom.storyText.textContent = line.text;
+    this.dom.storyProgress.textContent = `${this.storyLineIdx + 1} / ${this.activeStory.lines.length}`;
+
+    // 說話的萌寵發出專屬可愛叫聲！
+    this.audio.playAnimalVoice(meta.type);
+  }
+
+  advanceStory() {
+    if (!this.activeStory) return;
+    this.storyLineIdx++;
+    if (this.storyLineIdx >= this.activeStory.lines.length) {
+      this.finishStory();
+    } else {
+      this.renderStoryLine();
+    }
+  }
+
+  finishStory() {
+    const cb = this.storyOnDone;
+    this.activeStory = null;
+    this.storyOnDone = null;
+    this.audio.playSelect();
+    if (cb) cb();
+    else this.setScreenOverlay("title");
+  }
+
+  previewStory(level) {
+    const story = getStoryForLevel(level);
+    if (!story) return false;
+    this.audio.initOrUnlock();
+    const prev = this.state;
+    this.playStory(story, () => this.setScreenOverlay(prev));
+    return true;
   }
 
   dismissOnboarding() {
@@ -890,23 +1003,44 @@ class CuteOnetGame {
     const mode = this.getEffectiveMode() === "daily" || this.getEffectiveMode() === "challenge"
       ? "timed"
       : this.getEffectiveMode();
-    const maxShow = Math.max(this.prefs.bestLevel + 2, 10);
-    const frag = document.createDocumentFragment();
+    const chapter = CHAPTERS.find((c) => c.id === this.selectedChapterId) || CHAPTERS[0];
 
-    for (let lv = 1; lv <= maxShow; lv++) {
+    this.dom.levelsTitle.textContent = `🗂 選擇關卡 (${this.prefs.bestLevel}/${MAX_LEVEL})`;
+    this.dom.levelsChapterName.textContent = `${chapter.icon} 第 ${chapter.id} 章 · ${chapter.title}（📖 劇情關，重玩重置 3/3/2/2）`;
+
+    // 5 大篇章分頁
+    const tabFrag = document.createDocumentFragment();
+    for (const ch of CHAPTERS) {
+      const tb = document.createElement("button");
+      tb.type = "button";
+      tb.className = `chapter-tab ${ch.id === chapter.id ? "active" : ""}`;
+      tb.textContent = `${ch.icon}\n${ch.range[0]}-${ch.range[1]}`;
+      tb.addEventListener("click", () => {
+        this.audio.playSelect();
+        this.selectedChapterId = ch.id;
+        this.renderLevelsGrid();
+      });
+      tabFrag.appendChild(tb);
+    }
+    this.dom.chapterTabs.innerHTML = "";
+    this.dom.chapterTabs.appendChild(tabFrag);
+
+    const frag = document.createDocumentFragment();
+    for (let lv = chapter.range[0]; lv <= chapter.range[1]; lv++) {
       const cfg = getLevelConfig(lv, {}, mode);
       const unlocked = lv <= this.prefs.bestLevel;
       const earned = this.levelStars[String(lv)] || 0;
       const pairs = Math.floor((cfg.rows * cfg.cols - (cfg.stonePairs || 0) * 2) / 2);
       const th = getStarThresholds(cfg, mode);
+      const hasStory = Boolean(getStoryForLevel(lv));
       const tag = cfg.isBossStage ? "👹" : cfg.isBonusStage ? "🎉" : "";
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `level-tile-btn ${unlocked ? "" : "locked-lv"} ${cfg.isBossStage ? "boss-lv" : cfg.isBonusStage ? "bonus-lv" : ""}`;
+      btn.className = `level-tile-btn ${unlocked ? "" : "locked-lv"} ${cfg.isBossStage ? "boss-lv" : cfg.isBonusStage ? "bonus-lv" : ""} ${hasStory ? "story-lv" : ""}`;
       btn.disabled = !unlocked;
       btn.innerHTML = `
-        <span class="lv-card-num">${tag ? tag + " " : ""}LV ${lv}</span>
+        <span class="lv-card-num">${tag ? tag + " " : ""}LV ${lv}${hasStory ? '<span class="story-lv-badge">📖</span>' : ""}</span>
         <span class="lv-card-stars">${unlocked ? "⭐".repeat(earned) + "☆".repeat(3 - earned) : "🔒"}</span>
         <span class="lv-card-meta">${pairs}組 · ${th.threeLabel}</span>
       `;
@@ -1281,27 +1415,39 @@ class CuteOnetGame {
     this.dom.clearCombo.textContent = `x${this.maxComboLevel}`;
     this.dom.clearCoins.textContent = `+${coinsEarned}⭐`;
 
-    if (isDaily || isChallenge) {
+    const isFinalClear = !isDaily && !isChallenge && this.level >= MAX_LEVEL;
+    const clearStory = !isDaily && !isChallenge ? getStoryForLevel(this.level) : null;
+
+    if (isDaily || isChallenge || isFinalClear) {
       this.dom.blessingSection.classList.add("hidden");
       this.dom.btnNextLevel.classList.remove("hidden");
       this.dom.btnNextLevel.textContent = "返回首頁";
-      this.dom.clearNextHint.textContent = isChallenge
-        ? "也可以點「挑戰好友」回傳你的成績！"
-        : "明天會有全新的每日挑戰棋盤喔！";
+      this.dom.clearNextHint.textContent = isFinalClear
+        ? "👑 恭喜你制霸全 100 關！把連結傳給朋友一起挑戰吧！"
+        : isChallenge
+          ? "也可以點「挑戰好友」回傳你的成績！"
+          : "明天會有全新的每日挑戰棋盤喔！";
+      if (isFinalClear) {
+        this.dom.clearTitle.textContent = "🏆 全 100 關大通關！";
+      }
     } else {
       const nextCfg = getLevelConfig(this.level + 1, this.perks, mode);
       const nextDesc = nextCfg.isBossStage
-        ? `下一關：第 ${nextCfg.level} 關 ⚠️ 貪吃魔王 Boss 關！`
+        ? `下一關：第 ${nextCfg.level} 關 ⚠️ ${nextCfg.bossName}！`
         : nextCfg.isBonusStage
           ? `下一關：第 ${nextCfg.level} 關 🎉 萌寵派對獎勵關！`
-          : `下一關：第 ${nextCfg.level} 關（${nextCfg.season.icon} ${nextCfg.season.name} • ${GRAVITY_LABELS[nextCfg.gravity]}）`;
+          : `下一關：第 ${nextCfg.level} 關（${nextCfg.season.icon} ${nextCfg.season.name} • ${GRAVITY_LABELS[nextCfg.gravity]}）${clearStory ? " · 選後看劇情📖" : ""}`;
       this.dom.clearNextHint.textContent = nextDesc;
       this.renderBlessingChoices();
       this.dom.blessingSection.classList.remove("hidden");
       this.dom.btnNextLevel.classList.add("hidden");
     }
 
-    this.setScreenOverlay("cleared");
+    if (isFinalClear && clearStory) {
+      this.playStory(clearStory, () => this.setScreenOverlay("cleared"));
+    } else {
+      this.setScreenOverlay("cleared");
+    }
   }
 
   renderBlessingChoices() {
@@ -1344,7 +1490,14 @@ class CuteOnetGame {
     } else {
       this.showToast(`獲得祝福：${perk.icon} ${perk.name}！`);
     }
-    this.advanceToNextLevel();
+
+    // 每 4 關（4, 8, 12, ... 96）選完祝福後播放可愛萌寵對話過場劇情！
+    const story = getStoryForLevel(this.level);
+    if (story && this.level < MAX_LEVEL) {
+      this.playStory(story, () => this.advanceToNextLevel());
+    } else {
+      this.advanceToNextLevel();
+    }
   }
 
   triggerGameOver(reason = "time") {
