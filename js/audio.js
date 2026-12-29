@@ -580,6 +580,59 @@ export class AudioEngine {
     });
   }
 
+  // 本關幸運主角技能發動
+  playHeroSkill() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [587.33, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.04;
+      this.sfxGlide("triangle", f, f * 1.03, start, 0.17, 0.22);
+    });
+  }
+
+  // 萌寵羈絆隱藏彩蛋
+  playBond() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    [783.99, 987.77, 1318.51, 1567.98].forEach((f, i) => {
+      this.sfxGlide("sine", f, f * 1.01, t + i * 0.055, 0.16, 0.2);
+    });
+  }
+
+  // 鬧鐘拆彈成功
+  playBombDefuse() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("triangle", 880, 1320, t, 0.12, 0.22);
+    this.sfxGlide("sine", 1320, 1760, t + 0.08, 0.16, 0.2);
+  }
+
+  // 鬧鐘響起扣秒
+  playBombExplode() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxNoiseBurst(t, 0.14, 0.14, 520, 1.5, "lowpass");
+    this.sfxGlide("sawtooth", 240, 110, t, 0.18, 0.16, { type: "lowpass", freq: 640 });
+  }
+
+  // 商店購買造型 / 牧場擺設
+  playShopBuy() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("triangle", 987.77, 1318.51, t, 0.1, 0.22);
+    this.sfxGlide("sine", 1318.51, 1975.53, t + 0.06, 0.15, 0.2);
+  }
+
+  // 魔王擊敗勝利號角
+  playBossDefeat() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+      this.sfxGlide("triangle", f, f * 1.02, t + i * 0.065, 0.24, 0.24);
+    });
+  }
+
   // 過關慶祝音效
   playClear() {
     if (this.sfxMuted || !this.ctx || !this.sfxGain) return;

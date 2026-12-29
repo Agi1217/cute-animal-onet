@@ -97,6 +97,8 @@ export function generateBoard(levelConfig) {
     cookieCount = 0,
     stonePairs = 0,
     mysteryCount = 0,
+    bombPairs = 0,
+    portalRow = 0,
     seed = null,
     bubblePopBonus = 0,
   } = levelConfig;
@@ -136,6 +138,7 @@ export function generateBoard(levelConfig) {
         locked: false,
         cookieHp: 0,
         hidden: false,
+        bombSec: 0,
       });
     }
   }
@@ -162,6 +165,7 @@ export function generateBoard(levelConfig) {
         locked: false,
         cookieHp: 0,
         hidden: false,
+        bombSec: 0,
       });
     }
   }
@@ -202,10 +206,11 @@ export function generateBoard(levelConfig) {
       tiles[i].locked = false;
       tiles[i].cookieHp = 0;
       tiles[i].hidden = false;
+      tiles[i].bombSec = 0;
       grid[r][c] = tiles[i];
     }
     attempts++;
-  } while (!findValidPair(grid) && attempts < 24);
+  } while (!findValidPair(grid, portalRow) && attempts < 24);
 
   // 5. 指派泡泡封鎖與餅乾脆牆（考慮「破泡微風」祝福自動減少開局封鎖數量）
   const innerCandidates = playableCoords.filter((pos) => {
@@ -230,7 +235,7 @@ export function generateBoard(levelConfig) {
     const pos = innerCandidates[candIdx++];
     const tile = grid[pos.r][pos.c];
     tile.cookieHp = 2;
-    if (!findValidPair(grid)) {
+    if (!findValidPair(grid, portalRow)) {
       tile.cookieHp = 0;
     } else {
       cookiesPlaced++;
@@ -243,7 +248,7 @@ export function generateBoard(levelConfig) {
     const tile = grid[pos.r][pos.c];
     if (tile.cookieHp > 0) continue;
     tile.locked = true;
-    if (!findValidPair(grid)) {
+    if (!findValidPair(grid, portalRow)) {
       tile.locked = false;
     } else {
       bubblesPlaced++;
@@ -261,6 +266,24 @@ export function generateBoard(levelConfig) {
     if (mysteryPlaced >= mysteryCount) break;
     grid[pos.r][pos.c].hidden = true;
     mysteryPlaced++;
+  }
+
+  // 7. 指派「鬧鐘炸彈對」（只選未被封鎖、非問號、同種普通動物的一對）
+  if (bombPairs > 0) {
+    const byType = new Map();
+    for (const pos of playableCoords) {
+      const t = grid[pos.r][pos.c];
+      if (!t || t.type === WILDCARD_TYPE || t.locked || t.cookieHp > 0 || t.hidden) continue;
+      if (!byType.has(t.type)) byType.set(t.type, []);
+      byType.get(t.type).push(t);
+    }
+    const candidates = [...byType.values()].filter((list) => list.length >= 2);
+    shuffleArray(candidates, rand);
+    for (let i = 0; i < Math.min(bombPairs, candidates.length); i++) {
+      const pair = candidates[i];
+      pair[0].bombSec = 18;
+      pair[1].bombSec = 18;
+    }
   }
 
   return grid;
@@ -472,7 +495,7 @@ export function ensureBoardParity(paddedGrid, rows, cols) {
 /**
  * 洗牌剩餘可移動卡牌（固定石頭不動），保證存在至少一組合法解與完整成對守恆
  */
-export function shuffleRemaining(paddedGrid, rows, cols) {
+export function shuffleRemaining(paddedGrid, rows, cols, portalRow = 0) {
   const repaired = ensureBoardParity(paddedGrid, rows, cols);
   const transformedWildcard = repaired > 0;
 
@@ -500,7 +523,7 @@ export function shuffleRemaining(paddedGrid, rows, cols) {
       const { r, c } = positions[i];
       paddedGrid[r][c] = tiles[i];
     }
-    if (findValidPair(paddedGrid)) {
+    if (findValidPair(paddedGrid, portalRow)) {
       return { unlockedRescue: false, transformedWildcard };
     }
   }
@@ -521,7 +544,7 @@ export function shuffleRemaining(paddedGrid, rows, cols) {
       const { r, c } = positions[i];
       paddedGrid[r][c] = tiles[i];
     }
-    if (findValidPair(paddedGrid)) {
+    if (findValidPair(paddedGrid, portalRow)) {
       return { unlockedRescue, transformedWildcard };
     }
   }
@@ -546,7 +569,7 @@ export function shuffleRemaining(paddedGrid, rows, cols) {
         break;
       }
     }
-    if (findValidPair(paddedGrid)) break;
+    if (findValidPair(paddedGrid, portalRow)) break;
   }
 
   return { unlockedRescue, transformedWildcard };

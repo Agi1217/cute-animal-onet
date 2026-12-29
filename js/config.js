@@ -1,7 +1,5 @@
 /**
- * 萌寵連連看 Cute Animal Onet — 集中設定檔（完整 1~3 波擴充版）
- * 包含：20 種動物設定與小故事、四季主題、8 種肉鴿祝福、關卡難度曲線、
- * 獎勵關、障礙機關、道具初始數量與分數常數
+ * 萌寵連連看 Cute Animal Onet — 集中設定檔（完整 A+B+C 三大玩法擴充版）
  */
 
 export const STORAGE_KEYS = {
@@ -14,6 +12,13 @@ export const STORAGE_KEYS = {
   dexCounts: "cute_onet_dex_v1",
   levelStars: "cute_onet_stars_v1",
   dailyRecord: "cute_onet_daily_v1",
+  starCoins: "cute_onet_star_coins_v1",
+  bondsFound: "cute_onet_bonds_v1",
+  ownedRanch: "cute_onet_ranch_owned_v1",
+  ownedLasers: "cute_onet_lasers_owned_v1",
+  equippedLaser: "cute_onet_laser_eq_v1",
+  ownedTileSkins: "cute_onet_tileskins_owned_v1",
+  equippedTileSkin: "cute_onet_tileskin_eq_v1",
 };
 
 export const SCORE_CONFIG = {
@@ -31,6 +36,11 @@ export const SCORE_CONFIG = {
   timeBonusPerSec: 15,
   bonusCardExtraSec: 5,
   idleHintMs: 6000,
+  bombInitialSec: 18,
+  bombDefuseBonusSec: 8,
+  bombDefuseBonusScore: 250,
+  bombPenaltySec: 3,
+  heroPairsRequired: 3,
 };
 
 export const INITIAL_POWERUPS = {
@@ -55,8 +65,7 @@ export const WILDCARD_META = {
 };
 
 /**
- * 20 種高辨識度萌寵設定（對應專案 1.png ~ 20.png 之實際 Q 版圖像）
- * 新增 particle 主題粒子符號與 bio 圖鑑小故事
+ * 20 種高辨識度萌寵設定（對應 assets/animals/animal_01.png ~ animal_20.png）
  */
 export const ANIMALS = [
   { id: 1, type: "animal_01", name: "橘貓", group: "warm", emoji: "🐱", particle: "🧡", bg: "#fff1d9", color: "#fb923c", img: "./assets/animals/animal_01.png", bio: "最愛窩在陽光窗台上打呼嚕的小胖橘。" },
@@ -89,6 +98,54 @@ export const ANIMAL_MAP = Object.fromEntries([
   ...ANIMALS.map((a) => [a.type, a]),
 ]);
 
+/**
+ * 本關幸運主角技能（累計消除該動物 3 對即可自動施放）
+ */
+export const HERO_SKILLS = [
+  { type: "animal_12", skillId: "whale_wave", name: "鯨魚浪潮", desc: "沖破全場泡泡", emoji: "🐳" },
+  { type: "animal_14", skillId: "dino_stomp", name: "恐龍踩踏", desc: "震裂全場餅乾", emoji: "🦕" },
+  { type: "animal_18", skillId: "capy_onsen", name: "水豚泡湯", desc: "+8 秒並安撫抖動", emoji: "🦫" },
+  { type: "animal_10", skillId: "shiba_dig", name: "柴犬挖寶", desc: "挖出 1 個道具", emoji: "🐶" },
+  { type: "animal_01", skillId: "cat_purr", name: "橘貓呼嚕", desc: "Fever 集氣 +45%", emoji: "🐱" },
+];
+
+/**
+ * 萌寵羈絆隱藏彩蛋（連續消除 A → B 觸發！）
+ */
+export const BOND_COMBOS = [
+  { id: "fox_duck", from: "animal_09", to: "animal_04", title: "別跑呀小鴨！", rewardText: "+300 分", score: 300 },
+  { id: "capy_cat", from: "animal_18", to: "animal_01", title: "一起曬太陽 ☀️", rewardText: "Fever +35%", fever: 35 },
+  { id: "panda_giraffe", from: "animal_15", to: "animal_03", title: "草食系派對 🍃", rewardText: "+250 分", score: 250 },
+  { id: "penguin_whale", from: "animal_20", to: "animal_12", title: "海洋好朋友 🌊", rewardText: "+4 秒", time: 4 },
+  { id: "shiba_bunny", from: "animal_10", to: "animal_06", title: "草原追逐戰 🐾", rewardText: "+250 分", score: 250 },
+  { id: "pig_cow", from: "animal_05", to: "animal_16", title: "點心午茶會 🍰", rewardText: "+200 分", score: 200, fever: 15 },
+];
+
+/**
+ * 星星商店：首頁牧場擺設、雷射造型、卡面造型
+ */
+export const RANCH_ITEMS = [
+  { id: "picnic", name: "野餐墊", emoji: "🧺", cost: 2, left: "14%", bottom: "16%" },
+  { id: "tent", name: "小帳篷", emoji: "⛺", cost: 4, left: "74%", bottom: "20%" },
+  { id: "sakura", name: "櫻花樹", emoji: "🌸", cost: 6, left: "4%", bottom: "28%" },
+  { id: "onsen", name: "暖泉池", emoji: "♨️", cost: 8, left: "48%", bottom: "14%" },
+  { id: "rainbow", name: "彩虹橋", emoji: "🌈", cost: 12, left: "36%", bottom: "36%" },
+];
+
+export const LASER_SKINS = [
+  { id: "classic", name: "糖果預設", emoji: "🍬", cost: 0, desc: "溫柔糖果粉光束" },
+  { id: "sakura", name: "櫻花星軌", emoji: "🌸", cost: 3, desc: "粉櫻花瓣雙色光暈" },
+  { id: "aurora", name: "極光電漿", emoji: "🌌", cost: 5, desc: "青紫極光閃電能量" },
+  { id: "gold", name: "黃金流星", emoji: "🌠", cost: 8, desc: "璀璨流金星塵光束" },
+];
+
+export const TILE_SKINS = [
+  { id: "porcelain", name: "陶瓷純白", emoji: "🤍", cost: 0, desc: "經典立體白瓷鍵帽" },
+  { id: "berry", name: "草莓奶油", emoji: "🍓", cost: 4, desc: "粉嫩糖霜莓果外框" },
+  { id: "wood", name: "原木積木", emoji: "🪵", cost: 6, desc: "溫潤森林奶油木塊" },
+  { id: "starlight", name: "星空玻璃", emoji: "🔮", cost: 9, desc: "夢幻淡紫琉璃光澤" },
+];
+
 export const GRAVITY_LABELS = {
   static: "靜態",
   down: "向下靠攏",
@@ -104,12 +161,9 @@ export const BGM_STYLES = [
   { id: 2, code: "C", name: "C 慵懶 Bossa" },
 ];
 
-/**
- * 四季場景主題（每 3 關自動輪替）
- */
 export const SEASONS = [
   { id: "spring", name: "春櫻草地", icon: "🌸", particles: ["🌸", "🌷", "✨", "🌸", "🍃", "🌸"] },
-  { id: "summer", name: "夏日海灣", icon: "🌊", particles: ["🫧", "✨", "🫧", " shells", "🫧", "☀️"].map((p) => (p.trim() === "shells" ? "🐚" : p)) },
+  { id: "summer", name: "夏日海灣", icon: "🌊", particles: ["🫧", "✨", "🫧", "🐚", "🫧", "☀️"] },
   { id: "autumn", name: "秋楓野餐", icon: "🍁", particles: ["🍁", "🍂", "✨", "🍁", "🍃", "🍂"] },
   { id: "winter", name: "冬雪暖泉", icon: "❄️", particles: ["❄️", "✨", "❄️", "⛄", "❄️", "💧"] },
 ];
@@ -119,9 +173,6 @@ export function getSeasonForLevel(level) {
   return SEASONS[idx];
 }
 
-/**
- * 肉鴿三選一萌寵祝福（每過 1 關抽取 3 張供玩家選擇）
- */
 export const BLESSINGS = [
   { id: "extra_time", icon: "⏰", name: "時光懷錶", desc: "每關初始時間 +12 秒" },
   { id: "extra_wildcard", icon: "🌈", name: "彩虹召喚", desc: "每關額外 +1 對萬能卡" },
@@ -133,9 +184,6 @@ export const BLESSINGS = [
   { id: "gift_powerup", icon: "🪄", name: "魔法補給", desc: "立刻隨機獲得 2 次道具" },
 ];
 
-/**
- * 產生今日日期數字種子（YYYYMMDD）供「今日挑戰」使用
- */
 export function getTodaySeedInfo() {
   const now = new Date();
   const y = now.getFullYear();
@@ -147,19 +195,43 @@ export function getTodaySeedInfo() {
 }
 
 /**
- * 依據關卡編號與已獲祝福，取得完整關卡設定
- * - 每 5 關為「萌寵派對獎勵關」（6×6、6種動物、滿滿 Fever/禮物/萬能卡、30s）
- * - Lv 3+ 加入餅乾脆牆（2 層）
- * - Lv 4+ 加入泡泡封鎖與神秘問號牌
- * - Lv 6+ 加入固定石頭路障（成對放置，確保剩餘可消除格數為偶數）
+ * 依據關卡、祝福與模式建立完整關卡設定
+ * 支援模式：timed / move / daily / zen / challenge
  */
-export function getLevelConfig(level, perks = {}, mode = "timed") {
+export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed = null) {
   const safeLevel = Math.max(1, Math.floor(level));
   const extraTime = (perks.extra_time || 0) * 12;
   const extraWildcardPairs = perks.extra_wildcard || 0;
   const extraBonus = (perks.more_bonus || 0) * 2;
 
-  // 今日挑戰固定規格（依日期種子產生全網同盤）
+  // 好友挑戰模式（固定分享種子）
+  if (mode === "challenge" && challengeSeed !== null) {
+    return {
+      level: 1,
+      isChallenge: true,
+      seed: challengeSeed,
+      isBonusStage: false,
+      isBossStage: false,
+      cols: 7,
+      rows: 8,
+      animalTypes: 14,
+      gravity: "down",
+      timeLimit: 105 + extraTime,
+      moveLimit: 0,
+      wildcardPairs: 1,
+      bonusCount: 3,
+      feverCount: 3,
+      bubbleCount: 4,
+      cookieCount: 2,
+      stonePairs: 1,
+      mysteryCount: 2,
+      bombPairs: 1,
+      portalRow: 4, // padded row 4 雙洞傳送門
+      season: getSeasonForLevel((Math.abs(challengeSeed) % 12) + 1),
+    };
+  }
+
+  // 今日挑戰（全站同盤）
   if (mode === "daily") {
     const { seed, dateKey } = getTodaySeedInfo();
     return {
@@ -168,11 +240,13 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
       dateKey,
       seed,
       isBonusStage: false,
+      isBossStage: false,
       cols: 7,
-      rows: 8, // 56 格 - 2 石頭 = 54 可消（偶數）
+      rows: 8,
       animalTypes: 16,
       gravity: "down",
       timeLimit: 110 + extraTime,
+      moveLimit: 0,
       wildcardPairs: 1 + extraWildcardPairs,
       bonusCount: 3 + extraBonus,
       feverCount: 3,
@@ -180,7 +254,36 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
       cookieCount: 2,
       stonePairs: 1,
       mysteryCount: 3,
+      bombPairs: 1,
+      portalRow: 4,
       season: getSeasonForLevel(Math.floor(seed % 12) + 1),
+    };
+  }
+
+  // 每 10 關：貪吃魔王 Boss 關！
+  if (safeLevel % 10 === 0) {
+    return {
+      level: safeLevel,
+      isBonusStage: false,
+      isBossStage: true,
+      bossName: safeLevel >= 20 ? "暴躁浣熊魔王" : "貪吃水豚魔王",
+      bossEmoji: safeLevel >= 20 ? "🦝" : "🦫",
+      cols: 7,
+      rows: 8, // 54 可消 = 27 對
+      animalTypes: 14,
+      gravity: "down",
+      timeLimit: 115 + extraTime,
+      moveLimit: 34,
+      wildcardPairs: 2 + extraWildcardPairs,
+      bonusCount: 4 + extraBonus,
+      feverCount: 3,
+      bubbleCount: 4,
+      cookieCount: 2,
+      stonePairs: 1,
+      mysteryCount: 2,
+      bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
+      portalRow: 4,
+      season: getSeasonForLevel(safeLevel),
     };
   }
 
@@ -189,11 +292,13 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
     return {
       level: safeLevel,
       isBonusStage: true,
+      isBossStage: false,
       cols: 6,
       rows: 6,
       animalTypes: 6,
       gravity: "down",
       timeLimit: 32 + Math.min(12, Math.floor(extraTime / 2)),
+      moveLimit: 22,
       wildcardPairs: 2 + extraWildcardPairs,
       bonusCount: 4 + extraBonus,
       feverCount: 4,
@@ -201,26 +306,27 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
       cookieCount: 0,
       stonePairs: 0,
       mysteryCount: 0,
+      bombPairs: 0,
+      portalRow: 0,
       season: getSeasonForLevel(safeLevel),
     };
   }
 
+  const withMoveLimit = (rows, cols, stonePairs) => {
+    const pairs = (rows * cols - stonePairs * 2) / 2;
+    return pairs + Math.max(6, Math.round(pairs * 0.28));
+  };
+
   if (safeLevel === 1) {
     return {
       level: safeLevel,
-      isBonusStage: false,
-      cols: 6,
-      rows: 8,
-      animalTypes: 10,
-      gravity: "static",
+      cols: 6, rows: 8, animalTypes: 10, gravity: "static",
       timeLimit: 95 + extraTime,
+      moveLimit: withMoveLimit(8, 6, 0),
       wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 2 + extraBonus,
-      feverCount: 2,
-      bubbleCount: 0,
-      cookieCount: 0,
-      stonePairs: 0,
-      mysteryCount: 0,
+      bonusCount: 2 + extraBonus, feverCount: 2,
+      bubbleCount: 0, cookieCount: 0, stonePairs: 0, mysteryCount: 0,
+      bombPairs: 0, portalRow: 0,
       season: getSeasonForLevel(safeLevel),
     };
   }
@@ -228,19 +334,13 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
   if (safeLevel === 2) {
     return {
       level: safeLevel,
-      isBonusStage: false,
-      cols: 6,
-      rows: 8,
-      animalTypes: 14,
-      gravity: "down",
+      cols: 6, rows: 8, animalTypes: 14, gravity: "down",
       timeLimit: 92 + extraTime,
+      moveLimit: withMoveLimit(8, 6, 0),
       wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 2 + extraBonus,
-      feverCount: 2,
-      bubbleCount: 0,
-      cookieCount: 0,
-      stonePairs: 0,
-      mysteryCount: 0,
+      bonusCount: 2 + extraBonus, feverCount: 2,
+      bubbleCount: 0, cookieCount: 0, stonePairs: 0, mysteryCount: 0,
+      bombPairs: 0, portalRow: 4, // Lv 2 起可體驗雙洞傳送門！
       season: getSeasonForLevel(safeLevel),
     };
   }
@@ -248,64 +348,56 @@ export function getLevelConfig(level, perks = {}, mode = "timed") {
   if (safeLevel === 3) {
     return {
       level: safeLevel,
-      isBonusStage: false,
-      cols: 6,
-      rows: 8,
-      animalTypes: 14,
-      gravity: "up",
+      cols: 6, rows: 8, animalTypes: 14, gravity: "up",
       timeLimit: 90 + extraTime,
+      moveLimit: withMoveLimit(8, 6, 0),
       wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 3 + extraBonus,
-      feverCount: 2,
-      bubbleCount: 0,
-      cookieCount: 2, // 初次登場：餅乾脆牆！
-      stonePairs: 0,
-      mysteryCount: 2, // 初次登場：神秘問號牌！
+      bonusCount: 3 + extraBonus, feverCount: 2,
+      bubbleCount: 0, cookieCount: 2, stonePairs: 0, mysteryCount: 2,
+      bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
+      portalRow: 4,
       season: getSeasonForLevel(safeLevel),
     };
   }
 
   if (safeLevel <= 6) {
     const gravities = ["left", "right", "center"];
+    const stonePairs = safeLevel >= 6 ? 1 : 0;
     return {
       level: safeLevel,
-      isBonusStage: false,
-      cols: 7,
-      rows: 10,
-      animalTypes: 17,
+      cols: 7, rows: 10, animalTypes: 17,
       gravity: gravities[(safeLevel - 4) % gravities.length],
       timeLimit: Math.max(102, 118 - (safeLevel - 4) * 5) + extraTime,
+      moveLimit: withMoveLimit(10, 7, stonePairs),
       wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 3 + extraBonus,
-      feverCount: 3,
+      bonusCount: 3 + extraBonus, feverCount: 3,
       bubbleCount: 4 + (safeLevel - 4) * 2,
-      cookieCount: 2,
-      stonePairs: safeLevel >= 6 ? 1 : 0, // Lv 6 初次登場石頭路障！
-      mysteryCount: 3,
+      cookieCount: 2, stonePairs, mysteryCount: 3,
+      bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
+      portalRow: 5,
       season: getSeasonForLevel(safeLevel),
     };
   }
 
-  // 第 7 關起無盡循環
   const endlessGravities = ["down", "up", "left", "right", "center"];
   const endlessOffset = safeLevel - 7;
   const timeReduction = Math.min(34, endlessOffset * 2);
+  const stonePairs = endlessOffset % 2 === 0 ? 1 : 2;
 
   return {
     level: safeLevel,
-    isBonusStage: false,
-    cols: 8,
-    rows: 10,
-    animalTypes: 20,
+    cols: 8, rows: 10, animalTypes: 20,
     gravity: endlessGravities[endlessOffset % endlessGravities.length],
     timeLimit: Math.max(92, 126 - timeReduction) + extraTime,
+    moveLimit: withMoveLimit(10, 8, stonePairs),
     wildcardPairs: 2 + extraWildcardPairs,
-    bonusCount: 4 + extraBonus,
-    feverCount: 3,
+    bonusCount: 4 + extraBonus, feverCount: 3,
     bubbleCount: Math.min(10, 6 + Math.floor(endlessOffset / 2)),
     cookieCount: Math.min(4, 2 + Math.floor(endlessOffset / 3)),
-    stonePairs: endlessOffset % 2 === 0 ? 1 : 2,
+    stonePairs,
     mysteryCount: Math.min(6, 3 + Math.floor(endlessOffset / 3)),
+    bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
+    portalRow: 5,
     season: getSeasonForLevel(safeLevel),
   };
 }

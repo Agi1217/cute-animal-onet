@@ -61,15 +61,33 @@ export class EffectsEngine {
 
   spawnLaser(points, options = {}) {
     if (!points || points.length < 2) return;
-    this.lasers.push({
-      points: points.map((p) => ({ x: p.x, y: p.y })),
-      color: options.color || "#fff7a8",
-      glowColor: options.glowColor || "#ff7fb0",
-      isRainbow: Boolean(options.isRainbow),
-      width: options.width || 6,
-      life: 0,
-      maxLife: options.duration || 0.28,
-    });
+    // 若路徑含雙洞傳送門跳躍（isPortalJump 標記），自動拆成兩段獨立光束不橫切棋盤！
+    const segments = [];
+    let current = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+      const pt = points[i];
+      if (pt.isPortalJump) {
+        if (current.length >= 2) segments.push(current);
+        current = [{ x: pt.x, y: pt.y }];
+      } else {
+        current.push({ x: pt.x, y: pt.y });
+      }
+    }
+    if (current.length >= 2) segments.push(current);
+
+    for (const seg of segments) {
+      this.lasers.push({
+        points: seg,
+        color: options.color || "#fff7a8",
+        glowColor: options.glowColor || "#ff7fb0",
+        skin: options.skin || "classic",
+        combo: options.combo || 1,
+        isRainbow: Boolean(options.isRainbow),
+        width: options.width || 6,
+        life: 0,
+        maxLife: options.duration || 0.28,
+      });
+    }
     this.ensureLoop();
   }
 
@@ -341,23 +359,51 @@ export class EffectsEngine {
         ctx.lineTo(pts[i].x, pts[i].y);
       }
 
-      if (laser.isRainbow) {
-        const start = pts[0];
-        const end = pts[pts.length - 1];
-        const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      const start = pts[0];
+      const end = pts[pts.length - 1];
+      const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+
+      if (laser.isRainbow || laser.combo >= 5) {
         grad.addColorStop(0, "#ff6fb5");
         grad.addColorStop(0.25, "#ffd452");
         grad.addColorStop(0.5, "#6ee7b7");
         grad.addColorStop(0.75, "#67c8ff");
         grad.addColorStop(1, "#c494ff");
         ctx.strokeStyle = grad;
+      } else if (laser.skin === "sakura") {
+        grad.addColorStop(0, "#ff7eb3");
+        grad.addColorStop(0.5, "#ffd6e8");
+        grad.addColorStop(1, "#ff4f9a");
+        ctx.strokeStyle = grad;
+      } else if (laser.skin === "aurora") {
+        grad.addColorStop(0, "#38f9d7");
+        grad.addColorStop(0.5, "#43c6ff");
+        grad.addColorStop(1, "#9b72ff");
+        ctx.strokeStyle = grad;
+      } else if (laser.skin === "gold") {
+        grad.addColorStop(0, "#ffe57f");
+        grad.addColorStop(0.5, "#ffae2b");
+        grad.addColorStop(1, "#fff6b3");
+        ctx.strokeStyle = grad;
+      } else if (laser.combo >= 3) {
+        grad.addColorStop(0, laser.glowColor);
+        grad.addColorStop(1, "#ffd154");
+        ctx.strokeStyle = grad;
       } else {
         ctx.strokeStyle = laser.glowColor;
       }
 
-      ctx.lineWidth = laser.width * (1.8 - t * 0.6);
-      ctx.shadowColor = laser.isRainbow ? "#ff9be0" : laser.glowColor;
-      ctx.shadowBlur = 16;
+      const comboBoost = laser.combo >= 5 ? 1.32 : laser.combo >= 3 ? 1.15 : 1;
+      ctx.lineWidth = laser.width * comboBoost * (1.8 - t * 0.6);
+      ctx.shadowColor =
+        laser.isRainbow || laser.combo >= 5
+          ? "#ff9be0"
+          : laser.skin === "aurora"
+            ? "#43e9ff"
+            : laser.skin === "gold"
+              ? "#ffbe3b"
+              : laser.glowColor;
+      ctx.shadowBlur = laser.combo >= 3 ? 22 : 16;
       ctx.stroke();
 
       // 內層亮芯

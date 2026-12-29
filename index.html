@@ -14,11 +14,9 @@
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <!-- 桌面瀏覽器背景氛圍 -->
   <div class="desktop-backdrop" aria-hidden="true"></div>
 
-  <!-- 主遊戲直式容器 (iPhone 最佳化，桌面自動置中) -->
-  <div id="app" class="app-shell" data-season="spring">
+  <div id="app" class="app-shell" data-season="spring" data-tileskin="porcelain">
     <!-- 背景天空、雲朵、四季飄落物與草地 -->
     <div class="sky-layer" aria-hidden="true">
       <div class="sun-glow"></div>
@@ -33,12 +31,10 @@
       <div class="flower flower-3"></div>
     </div>
 
-    <!-- 時間冰凍冰晶邊框 -->
     <div id="freeze-overlay" class="freeze-overlay" aria-hidden="true"></div>
-    <!-- Fever 金色微光邊框 -->
     <div id="fever-overlay" class="fever-overlay" aria-hidden="true"></div>
 
-    <!-- 頂部資訊列 (約 12%) -->
+    <!-- 頂部資訊列 -->
     <header class="top-hud">
       <div class="hud-left">
         <button id="btn-pause" class="hud-icon-btn" type="button" aria-label="設定與暫停" title="設定 / 暫停">
@@ -62,7 +58,6 @@
             <span id="timer-text" class="timer-text">90s</span>
           </div>
         </div>
-        <!-- Fever 集氣能量條 -->
         <div class="fever-track" id="fever-track" title="Fever 集氣條">
           <div id="fever-fill" class="fever-fill"></div>
           <span class="fever-track-label">⚡</span>
@@ -70,6 +65,8 @@
         <div id="status-chips" class="status-chips">
           <span id="season-chip" class="status-chip">🌸 春</span>
           <span id="gravity-chip" class="status-chip">靜態</span>
+          <span id="hero-chip" class="status-chip chip-hero hidden" title="本關幸運主角技">🐳 0/3</span>
+          <span id="ghost-chip" class="status-chip chip-ghost hidden">目標 0</span>
           <span id="fever-chip" class="status-chip chip-fever hidden">FEVER ×2</span>
           <span id="freeze-chip" class="status-chip chip-freeze hidden">冰凍 10s</span>
         </div>
@@ -86,19 +83,36 @@
       </div>
     </header>
 
-    <!-- 中央棋盤區 (約 70%) -->
+    <!-- 中央棋盤區 -->
     <main class="playfield-wrap" id="playfield-wrap">
+      <!-- 貪吃魔王 Boss 血條（每 10 關顯示） -->
+      <div id="boss-banner" class="boss-banner hidden">
+        <span id="boss-avatar" class="boss-avatar">🦫</span>
+        <div class="boss-info">
+          <div class="boss-title-row">
+            <span id="boss-name" class="boss-name">貪吃水豚魔王</span>
+            <span id="boss-hp-text" class="boss-hp-text">100%</span>
+          </div>
+          <div class="boss-hp-track">
+            <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="board-stage" id="board-stage">
+        <!-- 雙洞傳送門標記 -->
+        <div id="portal-left" class="portal-gate portal-left hidden" aria-hidden="true">🌀</div>
+        <div id="portal-right" class="portal-gate portal-right hidden" aria-hidden="true">🌀</div>
+
         <div id="board-grid" class="board-grid" role="grid" aria-label="萌寵連連看棋盤"></div>
         <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
         <div id="float-layer" class="float-layer" aria-hidden="true"></div>
       </div>
 
-      <!-- 柔和提示膠囊 -->
       <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
     </main>
 
-    <!-- 底部拇指道具列 (約 18%) -->
+    <!-- 底部拇指道具列 -->
     <footer class="bottom-dock">
       <button id="btn-hint" class="dock-btn dock-hint" type="button" data-powerup="hint">
         <span class="dock-badge" id="badge-hint">3</span>
@@ -125,8 +139,14 @@
       </button>
     </footer>
 
-    <!-- ============ 標題畫面 Overlay ============ -->
-    <section id="screen-title" class="overlay-screen">
+    <!-- ============ 標題畫面 + 星星萌寵小牧場 ============ -->
+    <section id="screen-title" class="overlay-screen title-screen">
+      <!-- 互動活景牧場（擺設與解鎖萌寵會在草地散步） -->
+      <div id="ranch-stage" class="ranch-stage" aria-label="萌寵小牧場">
+        <div id="ranch-decor-layer" class="ranch-decor-layer" aria-hidden="true"></div>
+        <div id="ranch-pets-layer" class="ranch-pets-layer"></div>
+      </div>
+
       <div class="modal-card title-card">
         <div class="title-mascot-row" aria-hidden="true">
           <span class="mascot-bubble m1"><img src="./assets/animals/animal_10.png" alt="柴犬" /></span>
@@ -138,26 +158,35 @@
           <span class="title-sub">Cute Animal Onet</span>
         </h1>
 
+        <div id="challenge-banner" class="challenge-banner hidden">
+          🏆 好友挑戰！目標分數 <span id="challenge-target-text">0</span>
+        </div>
+
         <div class="best-stats-row best-stats-3">
           <div class="stat-box">
             <span class="stat-label">最高分</span>
             <span id="title-best-score" class="stat-val">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">最高關卡</span>
+            <span class="stat-label">最高關</span>
             <span id="title-best-level" class="stat-val">1</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">總星數</span>
-            <span id="title-total-stars" class="stat-val">⭐0</span>
+            <span class="stat-label">星幣</span>
+            <span id="title-star-coins" class="stat-val">⭐0</span>
           </div>
         </div>
 
-        <div class="mode-switch mode-switch-3" role="radiogroup" aria-label="選擇遊戲模式">
+        <div class="mode-switch mode-switch-2x2" role="radiogroup" aria-label="選擇遊戲模式">
           <button type="button" class="mode-btn active" data-mode="timed" id="mode-timed">
             <span class="mode-emoji">⏱️</span>
-            <span class="mode-name">闖關</span>
-            <span class="mode-desc">倒數祝福</span>
+            <span class="mode-name">闖關模式</span>
+            <span class="mode-desc">祝福・魔王</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="move" id="mode-move">
+            <span class="mode-emoji">👣</span>
+            <span class="mode-name">限步益智</span>
+            <span class="mode-desc">考驗規劃</span>
           </button>
           <button type="button" class="mode-btn" data-mode="daily" id="mode-daily">
             <span class="mode-emoji">📅</span>
@@ -166,7 +195,7 @@
           </button>
           <button type="button" class="mode-btn" data-mode="zen" id="mode-zen">
             <span class="mode-emoji">🌿</span>
-            <span class="mode-name">放空</span>
+            <span class="mode-name">放空模式</span>
             <span class="mode-desc">無限時間</span>
           </button>
         </div>
@@ -178,8 +207,9 @@
 
         <div class="quick-audio-row">
           <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/20</span></button>
-          <button id="title-toggle-bgm" class="mini-pill-btn" type="button">🎵 開</button>
-          <button id="title-toggle-sfx" class="mini-pill-btn" type="button">🔔 開</button>
+          <button id="btn-open-shop" class="mini-pill-btn shop-pill" type="button">🛍️ 商店</button>
+          <button id="title-toggle-bgm" class="mini-pill-btn" type="button">🎵</button>
+          <button id="title-toggle-sfx" class="mini-pill-btn" type="button">🔔</button>
         </div>
       </div>
     </section>
@@ -213,7 +243,7 @@
         <div class="modal-actions">
           <button id="btn-resume" class="primary-cta" type="button">繼續遊玩</button>
           <div class="modal-split-actions">
-            <button id="btn-pause-dex" class="secondary-cta" type="button">📖 萌寵圖鑑</button>
+            <button id="btn-pause-dex" class="secondary-cta" type="button">📖 圖鑑</button>
             <button id="btn-restart" class="secondary-cta" type="button">🔄 重來</button>
           </div>
           <button id="btn-home" class="ghost-cta" type="button">返回首頁</button>
@@ -233,7 +263,7 @@
             <span id="clear-score" class="sum-val">0</span>
           </div>
           <div class="sum-item">
-            <span class="sum-label">時間獎勵</span>
+            <span class="sum-label">額外獎勵</span>
             <span id="clear-bonus" class="sum-val">+0</span>
           </div>
           <div class="sum-item">
@@ -241,30 +271,32 @@
             <span id="clear-combo" class="sum-val">x1</span>
           </div>
           <div class="sum-item">
-            <span class="sum-label">目前總分</span>
-            <span id="clear-total" class="sum-val">0</span>
+            <span class="sum-label">獲得星幣</span>
+            <span id="clear-coins" class="sum-val">+1⭐</span>
           </div>
         </div>
 
-        <!-- 三選一肉鴿祝福區 -->
         <div id="blessing-section" class="blessing-section">
           <div class="blessing-heading">✨ 選擇 1 項萌寵祝福帶進下一關</div>
           <div id="blessing-choices" class="blessing-choices"></div>
         </div>
 
         <p id="clear-next-hint" class="next-level-hint">下一關：第 2 關</p>
-        <button id="btn-next-level" class="primary-cta hidden" type="button">返回首頁 ➡️</button>
+        <div class="modal-split-actions">
+          <button id="btn-share-clear" class="secondary-cta" type="button">📤 挑戰好友</button>
+          <button id="btn-next-level" class="primary-cta hidden" type="button">繼續</button>
+        </div>
       </div>
     </section>
 
-    <!-- ============ 20 種萌寵圖鑑冊 Overlay ============ -->
+    <!-- ============ 20 種萌寵圖鑑冊 + 隱藏羈絆 Overlay ============ -->
     <section id="screen-dex" class="overlay-screen hidden" aria-modal="true" role="dialog">
       <div class="modal-card dex-card">
         <div class="dex-header">
           <h2 class="modal-title">📖 萌寵圖鑑</h2>
           <button id="btn-close-dex" class="dex-close-btn" type="button" aria-label="關閉圖鑑">✕</button>
         </div>
-        <p id="dex-progress-text" class="modal-subtitle">點擊任意萌寵聽聽牠的可愛叫聲！（已解鎖 0/20）</p>
+        <p id="dex-progress-text" class="modal-subtitle">點擊萌寵聽叫聲！（已解鎖 0/20 · 羈絆 0/6）</p>
         <div id="dex-spotlight" class="dex-spotlight">
           <div id="dex-spot-icon" class="dex-spot-icon">🐾</div>
           <div class="dex-spot-info">
@@ -272,10 +304,28 @@
               <span id="dex-spot-name" class="dex-spot-name">點選萌寵互動</span>
               <span id="dex-spot-stars" class="dex-spot-stars"></span>
             </div>
-            <div id="dex-spot-bio" class="dex-spot-bio">消除萌寵累計次數解鎖銅／銀／金星勳章！</div>
+            <div id="dex-spot-bio" class="dex-spot-bio">消除萌寵解鎖銅／銀／金星，連消特定組合發現羈絆！</div>
           </div>
         </div>
+        <div id="dex-bonds-strip" class="dex-bonds-strip"></div>
         <div id="dex-grid" class="dex-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 星星商店（牧場擺設 + 雷射與卡面造型） ============ -->
+    <section id="screen-shop" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card shop-card">
+        <div class="dex-header">
+          <h2 class="modal-title">🛍️ 星星商店</h2>
+          <span id="shop-coins-badge" class="shop-coins-badge">⭐ 0</span>
+          <button id="btn-close-shop" class="dex-close-btn" type="button" aria-label="關閉商店">✕</button>
+        </div>
+        <div class="shop-tabs">
+          <button type="button" class="shop-tab active" data-tab="ranch">🏡 牧場擺設</button>
+          <button type="button" class="shop-tab" data-tab="laser">⚡ 雷射光束</button>
+          <button type="button" class="shop-tab" data-tab="tile">🃏 卡牌外框</button>
+        </div>
+        <div id="shop-list" class="shop-list"></div>
       </div>
     </section>
 
@@ -283,7 +333,7 @@
     <section id="screen-gameover" class="overlay-screen hidden" aria-modal="true" role="dialog">
       <div class="modal-card compact-card gameover-card">
         <div class="gameover-emoji" aria-hidden="true">🥺</div>
-        <h2 class="modal-title">時間到囉！</h2>
+        <h2 id="over-title" class="modal-title">時間到囉！</h2>
         <p id="gameover-subtitle" class="modal-subtitle">下次一定可以更高分</p>
         <div class="summary-grid">
           <div class="sum-item">
@@ -306,7 +356,10 @@
         <div id="new-record-ribbon" class="record-ribbon hidden">🎉 刷新最高紀錄！</div>
         <div class="modal-actions">
           <button id="btn-retry" class="primary-cta" type="button">再挑戰一次</button>
-          <button id="btn-over-home" class="ghost-cta" type="button">返回首頁</button>
+          <div class="modal-split-actions">
+            <button id="btn-share-over" class="secondary-cta" type="button">📤 挑戰好友</button>
+            <button id="btn-over-home" class="ghost-cta" type="button">返回首頁</button>
+          </div>
         </div>
       </div>
     </section>
