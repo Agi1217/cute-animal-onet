@@ -65,6 +65,7 @@
         <div id="status-chips" class="status-chips">
           <span id="season-chip" class="status-chip">🌸 春</span>
           <span id="gravity-chip" class="status-chip">靜態</span>
+          <span id="star-threshold-chip" class="status-chip chip-stars">★★24s ★★★48s</span>
           <span id="hero-chip" class="status-chip chip-hero hidden" title="本關幸運主角技">🐳 0/3</span>
           <span id="ghost-chip" class="status-chip chip-ghost hidden">目標 0</span>
           <span id="fever-chip" class="status-chip chip-fever hidden">FEVER ×2</span>
@@ -97,6 +98,12 @@
             <div id="boss-hp-fill" class="boss-hp-fill"></div>
           </div>
         </div>
+      </div>
+
+      <!-- 首次遊玩簡短引導 -->
+      <div id="onboard-tip" class="onboard-tip hidden" role="status">
+        <span>👆 點兩張相同萌寵（轉彎 ≤2 次，可繞外框）即可消除！</span>
+        <button id="btn-onboard-ok" class="onboard-ok-btn" type="button">知道了</button>
       </div>
 
       <div class="board-stage" id="board-stage">
@@ -206,10 +213,12 @@
         </button>
 
         <div class="quick-audio-row">
+          <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
+          <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗂 選關</button>
           <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/20</span></button>
           <button id="btn-open-shop" class="mini-pill-btn shop-pill" type="button">🛍️ 商店</button>
-          <button id="title-toggle-bgm" class="mini-pill-btn" type="button">🎵</button>
-          <button id="title-toggle-sfx" class="mini-pill-btn" type="button">🔔</button>
+          <button id="title-toggle-bgm" class="mini-pill-btn" type="button" title="背景音樂開關">🔇</button>
+          <button id="title-toggle-sfx" class="mini-pill-btn" type="button" title="音效開關">🔔</button>
         </div>
       </div>
     </section>
@@ -242,6 +251,10 @@
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="primary-cta" type="button">繼續遊玩</button>
+          <div class="modal-split-actions">
+            <button id="btn-pause-help" class="secondary-cta" type="button">❓ 玩法</button>
+            <button id="btn-pause-levels" class="secondary-cta" type="button">🗂 選關</button>
+          </div>
           <div class="modal-split-actions">
             <button id="btn-pause-dex" class="secondary-cta" type="button">📖 圖鑑</button>
             <button id="btn-restart" class="secondary-cta" type="button">🔄 重來</button>
@@ -286,6 +299,62 @@
           <button id="btn-share-clear" class="secondary-cta" type="button">📤 挑戰好友</button>
           <button id="btn-next-level" class="primary-cta hidden" type="button">繼續</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ============ 玩法說明 Overlay ============ -->
+    <section id="screen-help" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card help-card">
+        <div class="dex-header">
+          <h2 class="modal-title">❓ 玩法說明</h2>
+          <button id="btn-close-help" class="dex-close-btn" type="button" aria-label="關閉說明">✕</button>
+        </div>
+        <div class="help-scroll">
+          <div class="help-group-title">基本規則與連擊</div>
+          <div class="help-rule-box">
+            點選兩張相同萌寵，連線<strong>最多轉彎 2 次</strong>（可繞棋盤最外圍一圈或穿過 🌀 傳送門）即可消除！點錯不扣分（僅限步模式扣 1 步）。<br />
+            🔥 <strong>連擊</strong>：3 秒內連續消除逐步升調加分；連續消除同種動物觸發 <strong>雙倍爆擊 ×1.5</strong>！<br />
+            ⚡ <strong>FEVER 集氣條</strong>：集滿 100% 自動進入 <strong>6 秒得分 ×2</strong> 並免費自動消除 1 對萌寵。
+          </div>
+
+          <div class="help-group-title">特殊牌與機關圖鑑</div>
+          <div class="help-grid">
+            <div class="help-item"><span class="help-icon icon-x2">×2</span><div class="help-text"><strong>雙倍連擊卡</strong><span>消除後觸發 5 秒 FEVER</span></div></div>
+            <div class="help-item"><span class="help-icon">🎁</span><div class="help-text"><strong>驚喜禮物盒</strong><span>隨機送道具或 +5 秒</span></div></div>
+            <div class="help-item"><span class="help-icon">🌈</span><div class="help-text"><strong>萬能彩虹星</strong><span>配對任意萌寵 +150 分</span></div></div>
+            <div class="help-item"><span class="help-icon">🍪</span><div class="help-text"><strong>餅乾脆牆</strong><span>相鄰消除 2 次碎裂解鎖</span></div></div>
+            <div class="help-item"><span class="help-icon">🪨</span><div class="help-text"><strong>石頭路障</strong><span>不可穿越或移動</span></div></div>
+            <div class="help-item"><span class="help-icon icon-q">?</span><div class="help-text"><strong>神秘問號牌</strong><span>點擊或相鄰消除翻開</span></div></div>
+            <div class="help-item"><span class="help-icon">🫧</span><div class="help-text"><strong>泡泡封鎖</strong><span>相鄰消除即可破裂解鎖</span></div></div>
+            <div class="help-item"><span class="help-icon">⏰</span><div class="help-text"><strong>鬧鐘炸彈對</strong><span>限時內消掉反賺 +8 秒</span></div></div>
+          </div>
+
+          <div class="help-group-title">道具庫存規則</div>
+          <div class="help-rule-box">
+            • <strong>新開局／選關重玩／今日挑戰／好友挑戰</strong>：一律統一重置為初始庫存（提示 3、洗牌 3、魔杖 2、冰凍 2）。<br />
+            • <strong>闖關續玩</strong>：上一關剩餘與禮物／祝福／魔王寶箱獲得的道具會保留到下一關。<br />
+            • 放空模式與限步模式無時間倒數，自動隱藏冰凍道具。
+          </div>
+
+          <div class="help-group-title">⭐ 星級門檻</div>
+          <div class="help-rule-box">
+            • <strong>闖關／今日／挑戰</strong>：剩 ≥40% 時間或最大連擊 ≥5 拿 <strong>3★</strong>；剩 ≥20% 拿 <strong>2★</strong>；通關 <strong>1★</strong>。<br />
+            • <strong>限步益智</strong>：剩 ≥6 步拿 <strong>3★</strong>；剩 ≥2 步拿 <strong>2★</strong>。<br />
+            • <strong>放空模式</strong>：最大連擊 ≥5 拿 <strong>3★</strong>；≥3 拿 <strong>2★</strong>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 選關畫面 Overlay（重玩舊關刷星） ============ -->
+    <section id="screen-levels" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card levels-card">
+        <div class="dex-header">
+          <h2 class="modal-title">🗂 選擇關卡</h2>
+          <button id="btn-close-levels" class="dex-close-btn" type="button" aria-label="關閉選關">✕</button>
+        </div>
+        <div class="levels-rule-note">可隨時重玩已解鎖關卡刷新三星！每次選關重玩道具將統一重置為 3/3/2/2。</div>
+        <div id="levels-grid" class="levels-grid"></div>
       </div>
     </section>
 

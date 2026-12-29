@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   equippedLaser: "cute_onet_laser_eq_v1",
   ownedTileSkins: "cute_onet_tileskins_owned_v1",
   equippedTileSkin: "cute_onet_tileskin_eq_v1",
+  onboardingDone: "cute_onet_onboard_v1",
 };
 
 export const SCORE_CONFIG = {
@@ -320,11 +321,11 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 1) {
     return {
       level: safeLevel,
-      cols: 6, rows: 8, animalTypes: 10, gravity: "static",
-      timeLimit: 95 + extraTime,
-      moveLimit: withMoveLimit(8, 6, 0),
-      wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 2 + extraBonus, feverCount: 2,
+      cols: 6, rows: 6, animalTypes: 8, gravity: "static",
+      timeLimit: 120 + extraTime,
+      moveLimit: withMoveLimit(6, 6, 0),
+      wildcardPairs: extraWildcardPairs, // 預設 0；LV1 僅放一種特殊牌（🎁 驚喜禮物盒）
+      bonusCount: 2 + extraBonus, feverCount: 0,
       bubbleCount: 0, cookieCount: 0, stonePairs: 0, mysteryCount: 0,
       bombPairs: 0, portalRow: 0,
       season: getSeasonForLevel(safeLevel),
@@ -334,13 +335,13 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 2) {
     return {
       level: safeLevel,
-      cols: 6, rows: 8, animalTypes: 14, gravity: "down",
-      timeLimit: 92 + extraTime,
-      moveLimit: withMoveLimit(8, 6, 0),
-      wildcardPairs: 1 + extraWildcardPairs,
+      cols: 6, rows: 6, animalTypes: 10, gravity: "down",
+      timeLimit: 110 + extraTime,
+      moveLimit: withMoveLimit(6, 6, 0),
+      wildcardPairs: extraWildcardPairs, // LV2 導入第 2 種特殊牌：×2 雙倍連擊卡
       bonusCount: 2 + extraBonus, feverCount: 2,
       bubbleCount: 0, cookieCount: 0, stonePairs: 0, mysteryCount: 0,
-      bombPairs: 0, portalRow: 4, // Lv 2 起可體驗雙洞傳送門！
+      bombPairs: 0, portalRow: 0,
       season: getSeasonForLevel(safeLevel),
     };
   }
@@ -348,14 +349,13 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 3) {
     return {
       level: safeLevel,
-      cols: 6, rows: 8, animalTypes: 14, gravity: "up",
-      timeLimit: 90 + extraTime,
+      cols: 6, rows: 8, animalTypes: 12, gravity: "up",
+      timeLimit: 115 + extraTime,
       moveLimit: withMoveLimit(8, 6, 0),
-      wildcardPairs: 1 + extraWildcardPairs,
-      bonusCount: 3 + extraBonus, feverCount: 2,
-      bubbleCount: 0, cookieCount: 2, stonePairs: 0, mysteryCount: 2,
-      bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
-      portalRow: 4,
+      wildcardPairs: 1 + extraWildcardPairs, // LV3 導入第 3 種特殊牌：🌈 萬能彩虹星卡
+      bonusCount: 2 + extraBonus, feverCount: 2,
+      bubbleCount: 0, cookieCount: 0, stonePairs: 0, mysteryCount: 0,
+      bombPairs: 0, portalRow: 0,
       season: getSeasonForLevel(safeLevel),
     };
   }
@@ -399,5 +399,38 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
     portalRow: 5,
     season: getSeasonForLevel(safeLevel),
+  };
+}
+
+/**
+ * 計算目前關卡與模式的星級門檻文字，供 HUD 與選關畫面顯示
+ */
+export function getStarThresholds(cfg, mode) {
+  if (mode === "zen") {
+    return {
+      twoLabel: "連3",
+      threeLabel: "連5",
+      shortText: "★★連3 ★★★連5",
+      twoSec: 0,
+      threeSec: 0,
+    };
+  }
+  if (mode === "move") {
+    return {
+      twoLabel: "剩2步",
+      threeLabel: "剩6步",
+      shortText: "★★剩2步 ★★★剩6步",
+      twoSec: 0,
+      threeSec: 0,
+    };
+  }
+  const t2 = Math.ceil((cfg.timeLimit || 90) * 0.2);
+  const t3 = Math.ceil((cfg.timeLimit || 90) * 0.4);
+  return {
+    twoLabel: `${t2}s`,
+    threeLabel: `${t3}s`,
+    shortText: `★★${t2}s ★★★${t3}s`,
+    twoSec: t2,
+    threeSec: t3,
   };
 }

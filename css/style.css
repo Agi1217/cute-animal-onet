@@ -717,31 +717,30 @@ button:focus-visible {
     inset 0 -1px 2px rgba(255, 255, 255, 0.7);
 }
 
-/* 選中狀態：亮黃水晶高光 + 浮起 3D 陰影 + 果凍彈跳 */
+/* 選中狀態：放大 + 高對比亮藍粗邊框（與 ×2 金黃底徹底區分！） */
 .tile.selected {
-  z-index: 6;
-  transform: scale(1.09) translateY(-3px);
-  border-color: #ffe375;
+  z-index: 7;
+  transform: scale(1.1) translateY(-3px);
+  border: 3.5px solid #0284c7;
   background:
-    radial-gradient(ellipse 90% 55% at 50% 10%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(165deg, #fffef4 0%, #fff4b8 55%, #ffe178 100%);
+    radial-gradient(ellipse 90% 55% at 50% 10%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(165deg, #ffffff 0%, #effaff 58%, #d6f0ff 100%);
   box-shadow:
-    0 1.5px 0 #f2c94c,
-    0 3.5px 0 #e3aa1f,
-    0 6px 0 #c98a0c,
-    0 10px 18px rgba(188, 120, 0, 0.3),
-    0 0 0 3px rgba(255, 224, 92, 0.8),
-    0 0 22px rgba(255, 198, 28, 0.78),
-    inset 0 2px 2px rgba(255, 255, 255, 0.98),
-    inset 0 -3px 6px rgba(214, 148, 0, 0.28);
-  animation: jellySelect 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    0 2px 0 #38bdf8,
+    0 4px 0 #0284c7,
+    0 6px 0 #0369a1,
+    0 11px 18px rgba(2, 132, 199, 0.34),
+    0 0 0 3px rgba(56, 189, 248, 0.65),
+    0 0 20px rgba(14, 165, 233, 0.55),
+    inset 0 2px 2px rgba(255, 255, 255, 1);
+  animation: jellySelect 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes jellySelect {
-  0% { transform: scale(0.94); }
-  45% { transform: scale(1.14, 1.02) translateY(-3px); }
-  75% { transform: scale(1.04, 1.1) translateY(-2px); }
-  100% { transform: scale(1.08) translateY(-2px); }
+  0% { transform: scale(0.95); }
+  45% { transform: scale(1.15, 1.04) translateY(-4px); }
+  75% { transform: scale(1.06, 1.12) translateY(-2px); }
+  100% { transform: scale(1.1) translateY(-3px); }
 }
 
 /* 配對失敗晃動 */
@@ -1628,47 +1627,101 @@ button:focus-visible {
   box-shadow: 0 4px 10px rgba(255, 108, 153, 0.35);
 }
 
-/* 小螢幕微調 (例如 375x667 iPhone SE) */
+/* 小螢幕微調 (375x667 / 360x640，以 dvh/vh 縮放確保一屏無捲軸) */
 @media (max-height: 700px) {
   .top-hud {
-    height: 66px;
-    padding: 5px 10px 2px;
+    height: auto;
+    min-height: 62px;
+    padding: 4px 8px 2px;
+    gap: 5px;
   }
   .hud-icon-btn,
   .level-pill {
-    height: 32px;
+    height: 30px;
   }
   .hud-icon-btn {
-    width: 32px;
+    width: 30px;
+    border-radius: 10px;
   }
   .score-pill {
-    min-width: 64px;
-    padding: 3px 8px;
+    min-width: 58px;
+    padding: 2px 7px;
+    border-radius: 10px;
   }
   .score-num {
-    font-size: 14px;
+    font-size: 13px;
+  }
+  .timer-track {
+    height: 21px;
+  }
+  .fever-track {
+    height: 6px;
+  }
+  .status-chip {
+    font-size: 9px;
+    padding: 1px 5px;
   }
   .bottom-dock {
-    min-height: 70px;
-    padding: 6px 10px 8px;
-    gap: 8px;
+    min-height: 62px;
+    padding: 4px 10px 6px;
+    gap: 7px;
   }
   .dock-btn {
-    min-height: 56px;
-    border-radius: 15px;
+    min-height: 50px;
+    max-height: 58px;
+    border-radius: 14px;
   }
   .dock-emoji {
-    font-size: 20px;
+    font-size: 18px;
   }
   .dock-label {
-    font-size: 11px;
+    font-size: 10.5px;
+  }
+  .dock-badge {
+    min-width: 20px;
+    height: 20px;
+    font-size: 10.5px;
   }
   .modal-card {
-    padding: 18px 16px 16px;
-    gap: 11px;
+    padding: 14px 13px 12px;
+    gap: 8px;
+    border-radius: 22px;
+  }
+  .title-screen {
+    padding-top: 10px;
+  }
+  .title-mascot-row {
+    gap: 8px;
+  }
+  .mascot-bubble {
+    width: 44px;
+    height: 44px;
+    padding: 4px;
   }
   .title-main {
-    font-size: 28px;
+    font-size: 24px;
+  }
+  .title-sub {
+    font-size: 11px;
+  }
+  .best-stats-row .stat-box {
+    padding: 5px 6px;
+  }
+  .best-stats-3 .stat-val {
+    font-size: 14px;
+  }
+  .primary-cta {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 8px 14px;
+  }
+  .ranch-stage {
+    height: 17dvh;
+    min-height: 92px;
+  }
+  .ranch-pet {
+    width: 36px;
+    height: 36px;
   }
 }
 
@@ -2590,4 +2643,239 @@ button:focus-visible {
     0 5.5px 0 #8a6dc9,
     0 8px 14px rgba(102, 76, 178, 0.24),
     inset 0 2px 1px rgba(255, 255, 255, 0.96);
+}
+
+/* ==========================================================================
+   P0 / P1 修正樣式：放空隱藏冰凍、星級門檻、首次引導、玩法說明、選關畫面
+   ========================================================================== */
+
+.bottom-dock.no-freeze {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.status-chips {
+  flex-wrap: wrap;
+}
+
+.chip-stars {
+  background: rgba(255, 248, 220, 0.92);
+  color: #8c5600;
+  border: 1px solid #ffd875;
+}
+
+/* 首次遊玩簡短引導條 */
+.onboard-tip {
+  width: min(350px, 94%);
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(255, 253, 244, 0.96);
+  border: 2px solid #38bdf8;
+  box-shadow: 0 5px 16px rgba(14, 165, 233, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  z-index: 15;
+}
+
+.onboard-ok-btn {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/* 玩法說明 & 選關按鈕色 */
+.help-pill {
+  background: linear-gradient(180deg, #effaff 0%, #d8f2ff 100%);
+  border-color: #7cd0ff;
+  color: #0369a1;
+}
+
+.levels-pill {
+  background: linear-gradient(180deg, #f3f0ff 0%, #e4d8ff 100%);
+  border-color: #b592ff;
+  color: #5b21b6;
+}
+
+.quick-audio-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-audio-row .mini-pill-btn {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+/* 玩法說明 Modal */
+.help-card,
+.levels-card {
+  max-width: 368px;
+  max-height: 86dvh;
+  padding: 15px 14px;
+  gap: 9px;
+}
+
+.help-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 60dvh;
+  text-align: left;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.help-group-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--candy-pink-dark);
+  padding: 2px 4px 0;
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.help-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid #f0e2d2;
+}
+
+.help-icon {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #fff6ea;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.help-icon.icon-x2 {
+  background: linear-gradient(135deg, #ffbe3b, #ff6b9d);
+  color: #fff;
+  font-size: 11px;
+}
+
+.help-icon.icon-q {
+  background: linear-gradient(135deg, #b592ff, #7d62eb);
+  color: #fff;
+}
+
+.help-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.help-text strong {
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.help-text span {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.help-rule-box {
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid #f0e2d2;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* 選關畫面 Grid */
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  overflow-y: auto;
+  max-height: 52dvh;
+  padding: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.level-tile-btn {
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid #f0e2d2;
+  box-shadow: 0 3px 0 #e2d1be;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.12s ease;
+}
+
+.level-tile-btn:active {
+  transform: translateY(2px);
+}
+
+.level-tile-btn.locked-lv {
+  opacity: 0.5;
+  background: #f5f0ea;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.level-tile-btn.bonus-lv {
+  border-color: #ff9bc7;
+  background: #fff5fa;
+}
+
+.level-tile-btn.boss-lv {
+  border-color: #ff7a7a;
+  background: #fff3f3;
+}
+
+.lv-card-num {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.lv-card-stars {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.lv-card-meta {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.levels-rule-note {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: #fff8eb;
+  border: 1px solid #f5dfc0;
+  border-radius: 10px;
+  padding: 5px 8px;
 }

@@ -18,6 +18,7 @@ import {
   TILE_SKINS,
   WILDCARD_TYPE,
   getLevelConfig,
+  getStarThresholds,
   getTodaySeedInfo,
 } from "./config.js";
 import {
@@ -77,6 +78,7 @@ class CuteOnetGame {
       feverFill: document.getElementById("fever-fill"),
       seasonChip: document.getElementById("season-chip"),
       gravityChip: document.getElementById("gravity-chip"),
+      starThresholdChip: document.getElementById("star-threshold-chip"),
       heroChip: document.getElementById("hero-chip"),
       ghostChip: document.getElementById("ghost-chip"),
       feverChip: document.getElementById("fever-chip"),
@@ -86,6 +88,7 @@ class CuteOnetGame {
       comboValue: document.getElementById("combo-value"),
 
       // Bottom Dock
+      bottomDock: document.querySelector(".bottom-dock"),
       btnHint: document.getElementById("btn-hint"),
       btnShuffle: document.getElementById("btn-shuffle"),
       btnWand: document.getElementById("btn-wand"),
@@ -95,11 +98,17 @@ class CuteOnetGame {
       badgeWand: document.getElementById("badge-wand"),
       badgeFreeze: document.getElementById("badge-freeze"),
 
+      // Onboarding
+      onboardTip: document.getElementById("onboard-tip"),
+      btnOnboardOk: document.getElementById("btn-onboard-ok"),
+
       // Screens
       screenTitle: document.getElementById("screen-title"),
       screenPause: document.getElementById("screen-pause"),
       screenClear: document.getElementById("screen-clear"),
       screenDex: document.getElementById("screen-dex"),
+      screenHelp: document.getElementById("screen-help"),
+      screenLevels: document.getElementById("screen-levels"),
       screenShop: document.getElementById("screen-shop"),
       screenGameOver: document.getElementById("screen-gameover"),
 
@@ -118,8 +127,15 @@ class CuteOnetGame {
       modeDaily: document.getElementById("mode-daily"),
       modeZen: document.getElementById("mode-zen"),
       btnStart: document.getElementById("btn-start"),
+      btnOpenHelp: document.getElementById("btn-open-help"),
+      btnOpenLevels: document.getElementById("btn-open-levels"),
       btnOpenDex: document.getElementById("btn-open-dex"),
       btnOpenShop: document.getElementById("btn-open-shop"),
+      btnPauseHelp: document.getElementById("btn-pause-help"),
+      btnPauseLevels: document.getElementById("btn-pause-levels"),
+      btnCloseHelp: document.getElementById("btn-close-help"),
+      btnCloseLevels: document.getElementById("btn-close-levels"),
+      levelsGrid: document.getElementById("levels-grid"),
       titleToggleBgm: document.getElementById("title-toggle-bgm"),
       titleToggleSfx: document.getElementById("title-toggle-sfx"),
 
@@ -204,6 +220,7 @@ class CuteOnetGame {
     // 狀態機與執行資料
     this.state = "title";
     this.dexReturnState = "title";
+    this.modalReturnState = "title";
     this.shopTab = "ranch";
     this.level = 1;
     this.currentRunSeed = Math.floor(Math.random() * 900000 + 100000);
@@ -367,7 +384,7 @@ class CuteOnetGame {
     return {
       bestScore: readInt(STORAGE_KEYS.bestScore, 0),
       bestLevel: Math.max(1, readInt(STORAGE_KEYS.bestLevel, 1)),
-      bgmMuted: readBool(STORAGE_KEYS.bgmMuted, false),
+      bgmMuted: readBool(STORAGE_KEYS.bgmMuted, true), // BGM 預設關閉，首次不突兀自動播音樂
       sfxMuted: readBool(STORAGE_KEYS.sfxMuted, false),
       bgmStyle: readInt(STORAGE_KEYS.bgmStyle, 0) % BGM_STYLES.length,
       gameMode: validModes.includes(mode) ? mode : "timed",
@@ -633,6 +650,15 @@ class CuteOnetGame {
       this.startNewGame();
     });
 
+    // 玩法說明 / 選關 / 首次引導
+    this.dom.btnOpenHelp.addEventListener("click", () => this.openHelp("title"));
+    this.dom.btnPauseHelp.addEventListener("click", () => this.openHelp("paused"));
+    this.dom.btnCloseHelp.addEventListener("click", () => this.closeHelp());
+    this.dom.btnOpenLevels.addEventListener("click", () => this.openLevels("title"));
+    this.dom.btnPauseLevels.addEventListener("click", () => this.openLevels("paused"));
+    this.dom.btnCloseLevels.addEventListener("click", () => this.closeLevels());
+    this.dom.btnOnboardOk.addEventListener("click", () => this.dismissOnboarding());
+
     // 圖鑑 & 商店
     this.dom.btnOpenDex.addEventListener("click", () => this.openDex("title"));
     this.dom.btnPauseDex.addEventListener("click", () => this.openDex("paused"));
@@ -820,8 +846,101 @@ class CuteOnetGame {
     this.dom.screenPause.classList.toggle("hidden", state !== "paused");
     this.dom.screenClear.classList.toggle("hidden", state !== "cleared");
     this.dom.screenDex.classList.toggle("hidden", state !== "dex");
+    this.dom.screenHelp.classList.toggle("hidden", state !== "help");
+    this.dom.screenLevels.classList.toggle("hidden", state !== "levels");
     this.dom.screenShop.classList.toggle("hidden", state !== "shop");
     this.dom.screenGameOver.classList.toggle("hidden", state !== "gameover");
+  }
+
+  openHelp(fromState) {
+    this.audio.initOrUnlock();
+    this.audio.playSelect();
+    this.modalReturnState = fromState;
+    this.setScreenOverlay("help");
+  }
+
+  closeHelp() {
+    this.audio.playSelect();
+    this.setScreenOverlay(this.modalReturnState);
+  }
+
+  openLevels(fromState) {
+    this.audio.initOrUnlock();
+    this.audio.playSelect();
+    this.modalReturnState = fromState;
+    this.renderLevelsGrid();
+    this.setScreenOverlay("levels");
+  }
+
+  closeLevels() {
+    this.audio.playSelect();
+    this.setScreenOverlay(this.modalReturnState);
+  }
+
+  dismissOnboarding() {
+    this.dom.onboardTip.classList.add("hidden");
+    this.savePref(STORAGE_KEYS.onboardingDone, "true");
+    this.calculateAndApplyLayout();
+  }
+
+  renderLevelsGrid() {
+    const mode = this.getEffectiveMode() === "daily" || this.getEffectiveMode() === "challenge"
+      ? "timed"
+      : this.getEffectiveMode();
+    const maxShow = Math.max(this.prefs.bestLevel + 2, 10);
+    const frag = document.createDocumentFragment();
+
+    for (let lv = 1; lv <= maxShow; lv++) {
+      const cfg = getLevelConfig(lv, {}, mode);
+      const unlocked = lv <= this.prefs.bestLevel;
+      const earned = this.levelStars[String(lv)] || 0;
+      const pairs = Math.floor((cfg.rows * cfg.cols - (cfg.stonePairs || 0) * 2) / 2);
+      const th = getStarThresholds(cfg, mode);
+      const tag = cfg.isBossStage ? "👹" : cfg.isBonusStage ? "🎉" : "";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `level-tile-btn ${unlocked ? "" : "locked-lv"} ${cfg.isBossStage ? "boss-lv" : cfg.isBonusStage ? "bonus-lv" : ""}`;
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span class="lv-card-num">${tag ? tag + " " : ""}LV ${lv}</span>
+        <span class="lv-card-stars">${unlocked ? "⭐".repeat(earned) + "☆".repeat(3 - earned) : "🔒"}</span>
+        <span class="lv-card-meta">${pairs}組 · ${th.threeLabel}</span>
+      `;
+      if (unlocked) {
+        btn.addEventListener("click", () => {
+          this.audio.playSelect();
+          this.startAtLevel(lv, mode);
+        });
+      }
+      frag.appendChild(btn);
+    }
+
+    this.dom.levelsGrid.innerHTML = "";
+    this.dom.levelsGrid.appendChild(frag);
+  }
+
+  startAtLevel(lv, mode = "timed") {
+    this.challengeInfo = null;
+    this.prefs.gameMode = mode;
+    this.savePref(STORAGE_KEYS.gameMode, mode);
+    this.sessionToken++;
+    this.clearPendingTasks();
+    this.effects.clearAll();
+    this.effects.setFeverActive(false);
+    this.audio.setUrgentTempo(false);
+
+    this.level = lv;
+    this.score = 0;
+    this.perks = {};
+    this.feverCharge = 0;
+    this.brokeRecordThisRun = false;
+    this.currentRunSeed = Math.floor(Math.random() * 900000 + 100000);
+    // 統一規則：選關重玩一律重置為初始道具庫存 3/3/2/2
+    this.powerups = { ...INITIAL_POWERUPS };
+    this.setupLevel(this.level, true);
+    this.audio.startBgm(this.prefs.bgmStyle);
+    this.showToast(`LV ${lv} 開始！道具已重置為 3/3/2/2`);
   }
 
   renderPlaceholderLevel() {
@@ -930,15 +1049,20 @@ class CuteOnetGame {
     this.updateRecords();
     this.state = "playing";
     this.setScreenOverlay("playing");
+
+    // 首次遊玩簡短引導
+    const showOnboard = localStorage.getItem(STORAGE_KEYS.onboardingDone) !== "true";
+    this.dom.onboardTip.classList.toggle("hidden", !showOnboard);
+
     this.calculateAndApplyLayout();
     this.renderFullBoard();
     this.updateHUD();
     this.updatePowerupUI();
 
     if (this.levelConfig.isChallenge) {
-      this.showToast(`🏆 好友挑戰開始！超越 ${this.challengeInfo.target.toLocaleString()} 分！`);
+      this.showToast(`🏆 好友挑戰開始！道具已重置，超越 ${this.challengeInfo.target.toLocaleString()} 分！`);
     } else if (this.levelConfig.isDaily) {
-      this.showToast(`📅 今日挑戰 ${this.levelConfig.dateKey} 開始！`);
+      this.showToast(`📅 今日挑戰 ${this.levelConfig.dateKey}（道具重置為 3/3/2/2）`);
     } else if (this.levelConfig.isBossStage) {
       this.showToast(`⚠️ ${this.levelConfig.bossName} 現身！快消除餵飽牠！`);
     } else if (this.levelConfig.isBonusStage) {
@@ -1072,8 +1196,15 @@ class CuteOnetGame {
     if (isBoss) {
       this.audio.playBossDefeat();
       const keys = ["hint", "shuffle", "wand", "freeze"];
-      for (let i = 0; i < 2; i++) this.powerups[keys[Math.floor(Math.random() * keys.length)]]++;
+      const names = { hint: "提示", shuffle: "洗牌", wand: "魔杖", freeze: "冰凍" };
+      const got = [];
+      for (let i = 0; i < 2; i++) {
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        this.powerups[k]++;
+        got.push(names[k]);
+      }
       this.score += 500;
+      this.showToast(`👑 魔王寶箱：獲得 ${got.join("＋")} 與 +500 分！`);
     } else {
       this.audio.playClear();
     }
@@ -1192,10 +1323,18 @@ class CuteOnetGame {
     this.perks[perk.id] = (this.perks[perk.id] || 0) + 1;
     if (perk.id === "gift_powerup") {
       const keys = ["hint", "shuffle", "wand", "freeze"];
-      for (let i = 0; i < 2; i++) this.powerups[keys[Math.floor(Math.random() * keys.length)]]++;
+      const names = { hint: "提示", shuffle: "洗牌", wand: "魔杖", freeze: "冰凍" };
+      const got = [];
+      for (let i = 0; i < 2; i++) {
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        this.powerups[k]++;
+        got.push(names[k]);
+      }
       this.updatePowerupUI();
+      this.showToast(`🪄 魔法補給：獲得 ${got.join("＋")}！`);
+    } else {
+      this.showToast(`獲得祝福：${perk.icon} ${perk.name}！`);
     }
-    this.showToast(`獲得祝福：${perk.icon} ${perk.name}！`);
     this.advanceToNextLevel();
   }
 
@@ -1332,8 +1471,10 @@ class CuteOnetGame {
     const { cols, rows, isBossStage, portalRow } = this.levelConfig;
     const rect = this.dom.playfieldWrap.getBoundingClientRect();
     const bossReserve = isBossStage && this.state === "playing" ? 48 : 0;
+    const onboardReserve =
+      this.state === "playing" && !this.dom.onboardTip.classList.contains("hidden") ? 42 : 0;
     const availW = Math.max(220, rect.width - 12);
-    const availH = Math.max(200, rect.height - 8 - bossReserve);
+    const availH = Math.max(190, rect.height - 8 - bossReserve - onboardReserve);
 
     const gap = cols >= 7 ? 4 : 5;
     const padX = Math.max(12, Math.round(availW * 0.036));
@@ -1677,6 +1818,12 @@ class CuteOnetGame {
     this.removingIds.add(tileA.id);
     this.removingIds.add(tileB.id);
 
+    // 首次成功配對自動關閉引導條（延後重算版面避免雷射偏移）
+    const shouldDismissOnboard = !this.dom.onboardTip.classList.contains("hidden");
+    if (shouldDismissOnboard) {
+      this.savePref(STORAGE_KEYS.onboardingDone, "true");
+    }
+
     const matchedAnimalType =
       tileA.type !== WILDCARD_TYPE
         ? tileA.type
@@ -1808,7 +1955,13 @@ class CuteOnetGame {
     this.spawnFloatingText(
       midX,
       midY,
-      isFeverAuto ? `⚡ +${gained}` : isWildcardPair ? `+${gained} 彩虹!` : `+${gained}`,
+      isFeverAuto
+        ? `⚡ FEVER自動消! +${gained}`
+        : isWand
+          ? `🪄 魔杖消! +${gained}`
+          : isWildcardPair
+            ? `+${gained} 彩虹!`
+            : `+${gained}`,
       isFeverActiveNow || isFeverAuto ? "fever" : "score"
     );
     if (isSameAnimalChain) {
@@ -1896,6 +2049,10 @@ class CuteOnetGame {
         this.levelConfig.rows,
         this.levelConfig.cols
       );
+      if (!this.dom.onboardTip.classList.contains("hidden") && localStorage.getItem(STORAGE_KEYS.onboardingDone) === "true") {
+        this.dom.onboardTip.classList.add("hidden");
+        this.calculateAndApplyLayout();
+      }
       this.renderFullBoard(movedIds);
 
       const remaining = countRemainingTiles(this.grid);
@@ -1928,7 +2085,12 @@ class CuteOnetGame {
       if (this.pendingFeverAutoBlast) {
         this.pendingFeverAutoBlast = false;
         const autoPair = findAnyMatchablePair(this.grid, null);
-        if (autoPair && this.clearPairWithUnlock(autoPair, false, true)) return;
+        if (autoPair) {
+          const autoTile = this.grid[autoPair.a.r]?.[autoPair.a.c];
+          const autoName = (ANIMAL_MAP[autoTile?.type] || {}).name || "萌寵";
+          this.showToast(`⚡ FEVER 自動消除！${autoName}一對！`);
+          if (this.clearPairWithUnlock(autoPair, false, true)) return;
+        }
       }
 
       this.isBusy = false;
@@ -1970,9 +2132,11 @@ class CuteOnetGame {
       }
     } else if (hero.skillId === "shiba_dig") {
       const keys = ["hint", "shuffle", "wand", "freeze"];
+      const names = { hint: "提示", shuffle: "洗牌", wand: "魔杖", freeze: "冰凍" };
       const pick = keys[Math.floor(Math.random() * keys.length)];
       this.powerups[pick]++;
       this.updatePowerupUI();
+      this.showToast(`🐶 柴犬挖寶：獲得${names[pick]}！`);
     } else if (hero.skillId === "cat_purr") {
       this.feverCharge = Math.min(100, this.feverCharge + 45);
     }
@@ -2044,10 +2208,12 @@ class CuteOnetGame {
     if (pick === "time") {
       this.timeLeft = Math.min(this.timeLimit, this.timeLeft + SCORE_CONFIG.bonusCardExtraSec);
       this.spawnFloatingText(x, y, `🎁 +${SCORE_CONFIG.bonusCardExtraSec}秒`, "bonus");
+      this.showToast(`🎁 驚喜禮物：時間 +${SCORE_CONFIG.bonusCardExtraSec} 秒！`);
     } else {
       this.powerups[pick]++;
-      const names = { hint: "提示 +1", shuffle: "洗牌 +1", wand: "魔杖 +1", freeze: "冰凍 +1" };
-      this.spawnFloatingText(x, y, `🎁 ${names[pick]}`, "bonus");
+      const names = { hint: "提示", shuffle: "洗牌", wand: "魔杖", freeze: "冰凍" };
+      this.spawnFloatingText(x, y, `🎁 獲得${names[pick]}!`, "bonus");
+      this.showToast(`🎁 獲得${names[pick]}！`);
     }
     this.updatePowerupUI();
   }
@@ -2146,9 +2312,12 @@ class CuteOnetGame {
       return;
     }
 
+    const wandTile = this.grid[pair.a.r]?.[pair.a.c];
+    const wandName = (ANIMAL_MAP[wandTile?.type] || {}).name || "萌寵";
     if (this.clearPairWithUnlock(pair, true, false)) {
       this.powerups.wand--;
       this.updatePowerupUI();
+      this.showToast(`🪄 魔杖消除：${wandName}一對！`);
     }
   }
 
@@ -2194,6 +2363,8 @@ class CuteOnetGame {
 
     this.dom.scoreValue.textContent = this.score.toLocaleString();
     this.dom.gravityChip.textContent = GRAVITY_LABELS[this.levelConfig.gravity] || "靜態";
+    const th = getStarThresholds(this.levelConfig, this.getEffectiveMode());
+    this.dom.starThresholdChip.textContent = th.shortText;
 
     // Boss 血條
     this.dom.bossBanner.classList.toggle("hidden", !isBoss || this.state !== "playing");
@@ -2317,6 +2488,10 @@ class CuteOnetGame {
   }
 
   updatePowerupUI() {
+    const noTimer = this.getEffectiveMode() === "zen" || this.getEffectiveMode() === "move";
+    this.dom.btnFreeze.classList.toggle("hidden", noTimer);
+    this.dom.bottomDock.classList.toggle("no-freeze", noTimer);
+
     const map = [
       { btn: this.dom.btnHint, badge: this.dom.badgeHint, count: this.powerups.hint },
       { btn: this.dom.btnShuffle, badge: this.dom.badgeShuffle, count: this.powerups.shuffle },
