@@ -123,7 +123,9 @@ export function generateBoard(levelConfig) {
 
   const totalPairs = totalPlayable / 2;
   const clampedTypes = Math.min(animalTypes, ANIMALS.length);
-  const selectedAnimals = shuffleArray([...ANIMALS], rand).slice(0, clampedTypes);
+  // 一般闖關依關卡順序逐步解鎖更多動物種類；每日／好友挑戰則從全部 30 種隨機抽取
+  const pool = seed !== null ? shuffleArray([...ANIMALS], rand) : ANIMALS.slice(0, clampedTypes);
+  const selectedAnimals = pool.slice(0, clampedTypes);
 
   const tiles = [];
 

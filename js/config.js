@@ -293,7 +293,9 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bossEmoji: isFinal ? "🦄" : safeLevel >= 60 ? "🐻" : safeLevel >= 20 ? "🦝" : "🦫",
       cols: isFinal ? 8 : 7,
       rows: isFinal ? 10 : 8,
-      animalTypes: isFinal ? 30 : Math.min(ANIMALS.length, 14 + Math.floor(safeLevel / 10)),
+      animalTypes: isFinal
+        ? ANIMALS.length
+        : Math.min(ANIMALS.length, 12 + Math.floor((safeLevel - 9) / 4)),
       gravity: isFinal ? "center" : "down",
       timeLimit: (isFinal ? 140 : 115) + extraTime,
       moveLimit: isFinal ? 52 : 34,
@@ -318,7 +320,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       isBossStage: false,
       cols: 6,
       rows: 6,
-      animalTypes: 6,
+      animalTypes: 5,
       gravity: "down",
       timeLimit: 32 + Math.min(12, Math.floor(extraTime / 2)),
       moveLimit: 22,
@@ -343,7 +345,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 1) {
     return {
       level: safeLevel,
-      cols: 6, rows: 6, animalTypes: 8, gravity: "static",
+      cols: 6, rows: 6, animalTypes: 5, gravity: "static",
       timeLimit: 120 + extraTime,
       moveLimit: withMoveLimit(6, 6, 0),
       wildcardPairs: extraWildcardPairs, // 預設 0；LV1 僅放一種特殊牌（🎁 驚喜禮物盒）
@@ -357,7 +359,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 2) {
     return {
       level: safeLevel,
-      cols: 6, rows: 6, animalTypes: 10, gravity: "down",
+      cols: 6, rows: 6, animalTypes: 6, gravity: "down",
       timeLimit: 110 + extraTime,
       moveLimit: withMoveLimit(6, 6, 0),
       wildcardPairs: extraWildcardPairs, // LV2 導入第 2 種特殊牌：×2 雙倍連擊卡
@@ -371,7 +373,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel === 3) {
     return {
       level: safeLevel,
-      cols: 6, rows: 8, animalTypes: 12, gravity: "up",
+      cols: 6, rows: 8, animalTypes: 7, gravity: "up",
       timeLimit: 115 + extraTime,
       moveLimit: withMoveLimit(8, 6, 0),
       wildcardPairs: 1 + extraWildcardPairs, // LV3 導入第 3 種特殊牌：🌈 萬能彩虹星卡
@@ -385,9 +387,10 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   if (safeLevel <= 6) {
     const gravities = ["left", "right", "center"];
     const stonePairs = safeLevel >= 6 ? 1 : 0;
+    const typesByLv = { 4: 8, 6: 9 };
     return {
       level: safeLevel,
-      cols: 7, rows: 10, animalTypes: 17,
+      cols: 7, rows: 10, animalTypes: typesByLv[safeLevel] || 9,
       gravity: gravities[(safeLevel - 4) % gravities.length],
       timeLimit: Math.max(102, 118 - (safeLevel - 4) * 5) + extraTime,
       moveLimit: withMoveLimit(10, 7, stonePairs),
@@ -405,10 +408,15 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
   const endlessOffset = safeLevel - 7;
   const timeReduction = Math.min(34, endlessOffset * 2);
   const stonePairs = endlessOffset % 2 === 0 ? 1 : 2;
+  // 隨關卡平滑增加動物種類：LV7=10 → LV8=11 → LV9=12 → LV21=15 → LV41=20 → LV61=25 → LV81~100=30
+  const animalTypes =
+    safeLevel <= 9
+      ? safeLevel + 3
+      : Math.min(ANIMALS.length, 12 + Math.floor((safeLevel - 9) / 4));
 
   return {
     level: safeLevel,
-    cols: 8, rows: 10, animalTypes: Math.min(ANIMALS.length, 20 + Math.floor(endlessOffset / 2) * 2),
+    cols: 8, rows: 10, animalTypes,
     gravity: endlessGravities[endlessOffset % endlessGravities.length],
     timeLimit: Math.max(92, 126 - timeReduction) + extraTime,
     moveLimit: withMoveLimit(10, 8, stonePairs),

@@ -1042,7 +1042,7 @@ class CuteOnetGame {
       btn.innerHTML = `
         <span class="lv-card-num">${tag ? tag + " " : ""}LV ${lv}${hasStory ? '<span class="story-lv-badge">📖</span>' : ""}</span>
         <span class="lv-card-stars">${unlocked ? "⭐".repeat(earned) + "☆".repeat(3 - earned) : "🔒"}</span>
-        <span class="lv-card-meta">${pairs}組 · ${th.threeLabel}</span>
+        <span class="lv-card-meta">${cfg.animalTypes}種 · ${th.threeLabel}</span>
       `;
       if (unlocked) {
         btn.addEventListener("click", () => {
@@ -1212,7 +1212,7 @@ class CuteOnetGame {
     } else if (!isFreshGame) {
       const grav = GRAVITY_LABELS[this.levelConfig.gravity] || "靜態";
       const heroNote = this.activeHero ? ` • 主角${this.activeHero.emoji}` : "";
-      this.showToast(`第 ${levelNum} 關 • ${grav}${heroNote}`);
+      this.showToast(`第 ${levelNum} 關 · ${this.levelConfig.animalTypes}種萌寵 • ${grav}${heroNote}`);
     }
   }
 
