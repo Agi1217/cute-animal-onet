@@ -1,0 +1,425 @@
+/**
+ * 萌寵連連看 Cute Animal Onet — Canvas 特效引擎
+ * 負責繪製：
+ * - 發光雷射連線光束（含彩虹魔杖 / Fever 金色效果）
+ * - 消除星星粒子與爆破光環
+ * - 泡泡破裂水滴粒子
+ * - Fever 模式畫面微光星塵
+ */
+
+export class EffectsEngine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.width = 0;
+    this.height = 0;
+    this.dpr = 1;
+
+    this.lasers = [];
+    this.particles = [];
+    this.rings = [];
+    this.feverSparkles = [];
+    this.feverActive = false;
+
+    this.rafId = null;
+    this.lastTime = 0;
+    this.feverSpawnAccum = 0;
+  }
+
+  resize(width, height) {
+    const safeW = Math.max(1, Math.round(width));
+    const safeH = Math.max(1, Math.round(height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    this.width = safeW;
+    this.height = safeH;
+    this.dpr = dpr;
+
+    this.canvas.width = Math.round(safeW * dpr);
+    this.canvas.height = Math.round(safeH * dpr);
+    this.canvas.style.width = `${safeW}px`;
+    this.canvas.style.height = `${safeH}px`;
+
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.draw();
+  }
+
+  setFeverActive(active) {
+    this.feverActive = Boolean(active);
+    if (this.feverActive) {
+      this.ensureLoop();
+    }
+  }
+
+  clearAll() {
+    this.lasers = [];
+    this.particles = [];
+    this.rings = [];
+    this.feverSparkles = [];
+    this.ctx.clearRect(0, 0, this.width, this.height);
+  }
+
+  spawnLaser(points, options = {}) {
+    if (!points || points.length < 2) return;
+    this.lasers.push({
+      points: points.map((p) => ({ x: p.x, y: p.y })),
+      color: options.color || "#fff7a8",
+      glowColor: options.glowColor || "#ff7fb0",
+      isRainbow: Boolean(options.isRainbow),
+      width: options.width || 6,
+      life: 0,
+      maxLife: options.duration || 0.28,
+    });
+    this.ensureLoop();
+  }
+
+  spawnBurst(x, y, color = "#ffd154", count = 14, themeSymbol = null) {
+    const palette = [color, "#ffffff", "#ffe680", "#ff99c8", "#80e5ff"];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const speed = 55 + Math.random() * 145;
+      const useSymbol = themeSymbol && i < 3;
+      const isStar = !useSymbol && Math.random() < 0.58;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (useSymbol ? 48 : 18),
+        size: useSymbol ? 14 + Math.random() * 4 : isStar ? 5 + Math.random() * 5 : 2.8 + Math.random() * 3.5,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * (useSymbol ? 4 : 10),
+        color: palette[Math.floor(Math.random() * palette.length)],
+        shape: useSymbol ? "emoji" : isStar ? "star" : "circle",
+        symbol: useSymbol ? themeSymbol : null,
+        gravity: useSymbol ? 185 : 210,
+        life: 0,
+        maxLife: (useSymbol ? 0.52 : 0.36) + Math.random() * 0.24,
+      });
+    }
+
+    this.rings.push({
+      x,
+      y,
+      radius: 8,
+      maxRadius: 34,
+      color,
+      life: 0,
+      maxLife: 0.28,
+    });
+
+    this.ensureLoop();
+  }
+
+  spawnCookieCrack(x, y, shattered = false) {
+    const colors = ["#d9944e", "#b87333", "#f2c98a", "#8c5422"];
+    const count = shattered ? 14 : 7;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const speed = 40 + Math.random() * (shattered ? 130 : 80);
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 35,
+        size: 3.5 + Math.random() * 4,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 14,
+        color: colors[i % colors.length],
+        shape: "circle",
+        gravity: 280,
+        life: 0,
+        maxLife: 0.36 + Math.random() * 0.2,
+      });
+    }
+    if (shattered) {
+      this.rings.push({
+        x,
+        y,
+        radius: 10,
+        maxRadius: 42,
+        color: "#f2b866",
+        life: 0,
+        maxLife: 0.3,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  spawnConfettiBurst() {
+    const colors = ["#ff7fa8", "#ffd154", "#62c6ff", "#6be0b5", "#b592ff", "#ff9b70"];
+    const cx = this.width / 2;
+    const cy = this.height * 0.38;
+    for (let i = 0; i < 36; i++) {
+      const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.3;
+      const speed = 90 + Math.random() * 210;
+      this.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 90,
+        size: 5 + Math.random() * 5,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 12,
+        color: colors[i % colors.length],
+        shape: Math.random() < 0.5 ? "star" : "circle",
+        gravity: 240,
+        life: 0,
+        maxLife: 0.9 + Math.random() * 0.5,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  spawnBubblePop(x, y) {
+    const colors = ["#c2f0ff", "#ffffff", "#7bd6ff", "#e8d8ff"];
+    for (let i = 0; i < 12; i++) {
+      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.3;
+      const speed = 45 + Math.random() * 95;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 10,
+        size: 2.5 + Math.random() * 3.8,
+        rotation: 0,
+        rotSpeed: 0,
+        color: colors[i % colors.length],
+        shape: "circle",
+        gravity: 130,
+        life: 0,
+        maxLife: 0.32 + Math.random() * 0.18,
+      });
+    }
+    this.rings.push({
+      x,
+      y,
+      radius: 10,
+      maxRadius: 38,
+      color: "#8ce2ff",
+      life: 0,
+      maxLife: 0.26,
+    });
+    this.ensureLoop();
+  }
+
+  ensureLoop() {
+    if (this.rafId !== null) return;
+    this.lastTime = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+      this.lastTime = now;
+      this.update(dt);
+      this.draw();
+
+      const hasWork =
+        this.lasers.length > 0 ||
+        this.particles.length > 0 ||
+        this.rings.length > 0 ||
+        this.feverSparkles.length > 0 ||
+        this.feverActive;
+
+      if (hasWork) {
+        this.rafId = requestAnimationFrame(tick);
+      } else {
+        this.rafId = null;
+      }
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  update(dt) {
+    // Lasers
+    for (let i = this.lasers.length - 1; i >= 0; i--) {
+      this.lasers[i].life += dt;
+      if (this.lasers[i].life >= this.lasers[i].maxLife) {
+        this.lasers.splice(i, 1);
+      }
+    }
+
+    // Rings
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      this.rings[i].life += dt;
+      if (this.rings[i].life >= this.rings[i].maxLife) {
+        this.rings.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.gravity * dt;
+      p.vx *= 0.98;
+      p.rotation += p.rotSpeed * dt;
+    }
+
+    // Fever ambient sparkles
+    if (this.feverActive && this.width > 0 && this.height > 0) {
+      this.feverSpawnAccum += dt;
+      while (this.feverSpawnAccum >= 0.09) {
+        this.feverSpawnAccum -= 0.09;
+        const onEdge = Math.random() < 0.7;
+        const x = onEdge
+          ? Math.random() < 0.5
+            ? Math.random() * 24
+            : this.width - Math.random() * 24
+          : Math.random() * this.width;
+        const y = Math.random() * this.height;
+        this.feverSparkles.push({
+          x,
+          y,
+          vy: -22 - Math.random() * 26,
+          size: 3 + Math.random() * 4.5,
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.6,
+          color: Math.random() < 0.5 ? "#ffe375" : "#ff9ecf",
+        });
+      }
+    }
+
+    for (let i = this.feverSparkles.length - 1; i >= 0; i--) {
+      const s = this.feverSparkles[i];
+      s.life += dt;
+      s.y += s.vy * dt;
+      if (s.life >= s.maxLife) {
+        this.feverSparkles.splice(i, 1);
+      }
+    }
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    // 1. Fever 微光星塵
+    for (const s of this.feverSparkles) {
+      const t = s.life / s.maxLife;
+      const alpha = Math.sin(t * Math.PI) * 0.85;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      this.drawStar(ctx, s.x, s.y, 4, s.size, s.size * 0.42);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. 擴散光環
+    for (const ring of this.rings) {
+      const t = ring.life / ring.maxLife;
+      const radius = ring.radius + (ring.maxRadius - ring.radius) * this.easeOutCubic(t);
+      ctx.save();
+      ctx.globalAlpha = (1 - t) * 0.8;
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = Math.max(1, 5 * (1 - t));
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. 發光雷射連線
+    for (const laser of this.lasers) {
+      const t = laser.life / laser.maxLife;
+      const alpha = Math.max(0, 1 - t * t);
+      const pts = laser.points;
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = alpha;
+
+      // 外層光暈
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+
+      if (laser.isRainbow) {
+        const start = pts[0];
+        const end = pts[pts.length - 1];
+        const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+        grad.addColorStop(0, "#ff6fb5");
+        grad.addColorStop(0.25, "#ffd452");
+        grad.addColorStop(0.5, "#6ee7b7");
+        grad.addColorStop(0.75, "#67c8ff");
+        grad.addColorStop(1, "#c494ff");
+        ctx.strokeStyle = grad;
+      } else {
+        ctx.strokeStyle = laser.glowColor;
+      }
+
+      ctx.lineWidth = laser.width * (1.8 - t * 0.6);
+      ctx.shadowColor = laser.isRainbow ? "#ff9be0" : laser.glowColor;
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+
+      // 內層亮芯
+      ctx.shadowBlur = 6;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1.8, laser.width * 0.55 * (1 - t * 0.35));
+      ctx.stroke();
+
+      // 轉折點亮晶點
+      for (const p of pts) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(2, 5 * (1 - t)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 4. 消除星星粒子
+    for (const p of this.particles) {
+      const t = p.life / p.maxLife;
+      const alpha = Math.max(0, 1 - t);
+      const scale = 1 - t * 0.5;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+
+      if (p.shape === "emoji" && p.symbol) {
+        ctx.font = `${Math.round(p.size * (0.9 + 0.25 * (1 - t)))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.symbol, 0, 0);
+      } else if (p.shape === "star") {
+        this.drawStar(ctx, 0, 0, 4, p.size * scale, p.size * scale * 0.42);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerRadius);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius);
+      rot += step;
+    }
+    ctx.lineTo(cx, cy - outerRadius);
+    ctx.closePath();
+  }
+
+  easeOutCubic(x) {
+    return 1 - Math.pow(1 - x, 3);
+  }
+}

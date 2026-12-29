@@ -1,0 +1,311 @@
+/**
+ * 萌寵連連看 Cute Animal Onet — 集中設定檔（完整 1~3 波擴充版）
+ * 包含：20 種動物設定與小故事、四季主題、8 種肉鴿祝福、關卡難度曲線、
+ * 獎勵關、障礙機關、道具初始數量與分數常數
+ */
+
+export const STORAGE_KEYS = {
+  bestScore: "cute_onet_best_score_v1",
+  bestLevel: "cute_onet_best_level_v1",
+  bgmMuted: "cute_onet_bgm_muted_v1",
+  sfxMuted: "cute_onet_sfx_muted_v1",
+  bgmStyle: "cute_onet_bgm_style_v1",
+  gameMode: "cute_onet_game_mode_v1",
+  dexCounts: "cute_onet_dex_v1",
+  levelStars: "cute_onet_stars_v1",
+  dailyRecord: "cute_onet_daily_v1",
+};
+
+export const SCORE_CONFIG = {
+  baseMatch: 100,
+  comboBonusStep: 25,
+  sameAnimalMult: 1.5,
+  wildcardBonus: 150,
+  comboWindowMs: 3000,
+  feverDurationMs: 5000,
+  feverBurstDurationMs: 6000,
+  feverMultiplier: 2,
+  feverChargePerMatch: 18,
+  feverChargeSameBonus: 8,
+  freezeDurationMs: 10000,
+  timeBonusPerSec: 15,
+  bonusCardExtraSec: 5,
+  idleHintMs: 6000,
+};
+
+export const INITIAL_POWERUPS = {
+  hint: 3,
+  shuffle: 3,
+  wand: 2,
+  freeze: 2,
+};
+
+export const WILDCARD_TYPE = "wildcard";
+
+export const WILDCARD_META = {
+  id: 0,
+  type: WILDCARD_TYPE,
+  name: "彩虹星",
+  emoji: "🌈",
+  particle: "⭐",
+  bg: "linear-gradient(135deg, #ffd1ea 0%, #fff4b8 50%, #cdeeff 100%)",
+  color: "#ff66b8",
+  img: null,
+  bio: "擁有神奇彩虹力量，可以和任意萌寵配對消除！",
+};
+
+/**
+ * 20 種高辨識度萌寵設定（對應專案 1.png ~ 20.png 之實際 Q 版圖像）
+ * 新增 particle 主題粒子符號與 bio 圖鑑小故事
+ */
+export const ANIMALS = [
+  { id: 1, type: "animal_01", name: "橘貓", group: "warm", emoji: "🐱", particle: "🧡", bg: "#fff1d9", color: "#fb923c", img: "./assets/animals/animal_01.png", bio: "最愛窩在陽光窗台上打呼嚕的小胖橘。" },
+  { id: 2, type: "animal_02", name: "小獅子", group: "warm", emoji: "🦁", particle: "✨", bg: "#fff0cf", color: "#eab308", img: "./assets/animals/animal_02.png", bio: "雖然叫聲像小奶貓，但自認是草原之王！" },
+  { id: 3, type: "animal_03", name: "長頸鹿", group: "warm", emoji: "🦒", particle: "🍃", bg: "#fff5d6", color: "#d97706", img: "./assets/animals/animal_03.png", bio: "高個子溫柔派，總能第一個看到雲朵。" },
+  { id: 4, type: "animal_04", name: "小鴨", group: "warm", emoji: "🐥", particle: "💛", bg: "#fff8cc", color: "#facc15", img: "./assets/animals/animal_04.png", bio: "走路搖搖擺擺，開心時會「呱呱」叫兩聲。" },
+  { id: 5, type: "animal_05", name: "小豬", group: "pink", emoji: "🐷", particle: "💗", bg: "#ffe4ee", color: "#f472b6", img: "./assets/animals/animal_05.png", bio: "圓滾滾的吃貨，最喜歡草莓奶油蛋糕。" },
+
+  { id: 6, type: "animal_06", name: "兔子", group: "pink", emoji: "🐰", particle: "🌸", bg: "#ffebf2", color: "#ec4899", img: "./assets/animals/animal_06.png", bio: "長耳朵超靈敏，跳躍起來像軟綿綿麻糬。" },
+  { id: 7, type: "animal_07", name: "紅鶴", group: "pink", emoji: "🦩", particle: "💕", bg: "#ffe0e8", color: "#f43f5e", img: "./assets/animals/animal_07.png", bio: "粉紅時尚代表，單腳站立發呆也是絕技。" },
+  { id: 8, type: "animal_08", name: "無尾熊", group: "earth", emoji: "🐨", particle: "🌿", bg: "#f1ebf0", color: "#a855f7", img: "./assets/animals/animal_08.png", bio: "一天要睡 18 小時，連醒著都在打呵欠。" },
+  { id: 9, type: "animal_09", name: "狐狸", group: "pink", emoji: "🦊", particle: "🍁", bg: "#ffe5db", color: "#f97316", img: "./assets/animals/animal_09.png", bio: "古靈精怪的森林探險家，尾巴蓬鬆又保暖。" },
+  { id: 10, type: "animal_10", name: "柴犬", group: "warm", emoji: "🐶", particle: "🐾", bg: "#ffefd4", color: "#f59e0b", img: "./assets/animals/animal_10.png", bio: "看到朋友就元氣「汪汪！」笑容滿分！" },
+
+  { id: 11, type: "animal_11", name: "樹蛙", group: "cool", emoji: "🐸", particle: "🍀", bg: "#e0f7e3", color: "#22c55e", img: "./assets/animals/animal_11.png", bio: "雨天首席歌唱家，最喜歡坐在荷葉上發呆。" },
+  { id: 12, type: "animal_12", name: "鯨魚", group: "cool", emoji: "🐳", particle: "💧", bg: "#ddf0ff", color: "#3b82f6", img: "./assets/animals/animal_12.png", bio: "會噴出彩虹水柱的溫柔海洋旅人。" },
+  { id: 13, type: "animal_13", name: "貓頭鷹", group: "cool", emoji: "🦉", particle: "🌟", bg: "#e0f4f7", color: "#06b6d4", img: "./assets/animals/animal_13.png", bio: "眼神聰明的夜貓子博士，喜歡「咕咕」聊天。" },
+  { id: 14, type: "animal_14", name: "小恐龍", group: "cool", emoji: "🦕", particle: "💎", bg: "#dcf7e8", color: "#10b981", img: "./assets/animals/animal_14.png", bio: "從繪本裡跑出來的小龍，背棘閃閃發亮。" },
+  { id: 15, type: "animal_15", name: "熊貓", group: "earth", emoji: "🐼", particle: "🎋", bg: "#edf2f4", color: "#475569", img: "./assets/animals/animal_15.png", bio: "每天最大的煩惱是先吃左邊還是右邊的竹子。" },
+
+  { id: 16, type: "animal_16", name: "乳牛", group: "earth", emoji: "🐮", particle: "🥛", bg: "#f4edea", color: "#78716c", img: "./assets/animals/animal_16.png", bio: "牧場的暖心擔當，會「哞～」地打招呼。" },
+  { id: 17, type: "animal_17", name: "綿羊", group: "earth", emoji: "🐑", particle: "☁️", bg: "#f2f4f8", color: "#94a3b8", img: "./assets/animals/animal_17.png", bio: "蓬鬆得像剛出爐的雲朵棉花糖。" },
+  { id: 18, type: "animal_18", name: "水豚", group: "earth", emoji: "🦫", particle: "🍊", bg: "#f4e6d8", color: "#b45309", img: "./assets/animals/animal_18.png", bio: "頭頂橘子的情緒穩定大師，泡溫泉最快樂。" },
+  { id: 19, type: "animal_19", name: "刺蝟", group: "earth", emoji: "🦔", particle: "🌰", bg: "#f2e7dc", color: "#a16207", img: "./assets/animals/animal_19.png", bio: "外表有點刺刺的，其實內心軟萌又害羞。" },
+  { id: 20, type: "animal_20", name: "企鵝", group: "cool", emoji: "🐧", particle: "❄️", bg: "#dceeff", color: "#0284c7", img: "./assets/animals/animal_20.png", bio: "穿著燕尾服的小紳士，溜冰速度全場第一！" },
+];
+
+export const ANIMAL_MAP = Object.fromEntries([
+  [WILDCARD_TYPE, WILDCARD_META],
+  ...ANIMALS.map((a) => [a.type, a]),
+]);
+
+export const GRAVITY_LABELS = {
+  static: "靜態",
+  down: "向下靠攏",
+  up: "向上靠攏",
+  left: "向左靠攏",
+  right: "向右靠攏",
+  center: "向中靠攏",
+};
+
+export const BGM_STYLES = [
+  { id: 0, code: "A", name: "A 陽光烏克麗麗" },
+  { id: 1, code: "B", name: "B 輕快木琴" },
+  { id: 2, code: "C", name: "C 慵懶 Bossa" },
+];
+
+/**
+ * 四季場景主題（每 3 關自動輪替）
+ */
+export const SEASONS = [
+  { id: "spring", name: "春櫻草地", icon: "🌸", particles: ["🌸", "🌷", "✨", "🌸", "🍃", "🌸"] },
+  { id: "summer", name: "夏日海灣", icon: "🌊", particles: ["🫧", "✨", "🫧", " shells", "🫧", "☀️"].map((p) => (p.trim() === "shells" ? "🐚" : p)) },
+  { id: "autumn", name: "秋楓野餐", icon: "🍁", particles: ["🍁", "🍂", "✨", "🍁", "🍃", "🍂"] },
+  { id: "winter", name: "冬雪暖泉", icon: "❄️", particles: ["❄️", "✨", "❄️", "⛄", "❄️", "💧"] },
+];
+
+export function getSeasonForLevel(level) {
+  const idx = Math.floor((Math.max(1, level) - 1) / 3) % SEASONS.length;
+  return SEASONS[idx];
+}
+
+/**
+ * 肉鴿三選一萌寵祝福（每過 1 關抽取 3 張供玩家選擇）
+ */
+export const BLESSINGS = [
+  { id: "extra_time", icon: "⏰", name: "時光懷錶", desc: "每關初始時間 +12 秒" },
+  { id: "extra_wildcard", icon: "🌈", name: "彩虹召喚", desc: "每關額外 +1 對萬能卡" },
+  { id: "more_bonus", icon: "🎁", name: "幸運禮袋", desc: "每關驚喜禮物盒 +2 個" },
+  { id: "combo_window", icon: "🔥", name: "連擊延續", desc: "連擊判定時間 +1.5 秒" },
+  { id: "fever_boost", icon: "⚡", name: "狂熱加速", desc: "Fever 集氣快 40% 且 +2 秒" },
+  { id: "bubble_pop", icon: "🫧", name: "破泡微風", desc: "開局自動解鎖 2 顆泡泡/餅乾" },
+  { id: "score_mult", icon: "👑", name: "萌寵皇冠", desc: "所有消除分數永久 +25%" },
+  { id: "gift_powerup", icon: "🪄", name: "魔法補給", desc: "立刻隨機獲得 2 次道具" },
+];
+
+/**
+ * 產生今日日期數字種子（YYYYMMDD）供「今日挑戰」使用
+ */
+export function getTodaySeedInfo() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const dateKey = `${y}-${m}-${d}`;
+  const seed = y * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  return { dateKey, seed };
+}
+
+/**
+ * 依據關卡編號與已獲祝福，取得完整關卡設定
+ * - 每 5 關為「萌寵派對獎勵關」（6×6、6種動物、滿滿 Fever/禮物/萬能卡、30s）
+ * - Lv 3+ 加入餅乾脆牆（2 層）
+ * - Lv 4+ 加入泡泡封鎖與神秘問號牌
+ * - Lv 6+ 加入固定石頭路障（成對放置，確保剩餘可消除格數為偶數）
+ */
+export function getLevelConfig(level, perks = {}, mode = "timed") {
+  const safeLevel = Math.max(1, Math.floor(level));
+  const extraTime = (perks.extra_time || 0) * 12;
+  const extraWildcardPairs = perks.extra_wildcard || 0;
+  const extraBonus = (perks.more_bonus || 0) * 2;
+
+  // 今日挑戰固定規格（依日期種子產生全網同盤）
+  if (mode === "daily") {
+    const { seed, dateKey } = getTodaySeedInfo();
+    return {
+      level: 1,
+      isDaily: true,
+      dateKey,
+      seed,
+      isBonusStage: false,
+      cols: 7,
+      rows: 8, // 56 格 - 2 石頭 = 54 可消（偶數）
+      animalTypes: 16,
+      gravity: "down",
+      timeLimit: 110 + extraTime,
+      wildcardPairs: 1 + extraWildcardPairs,
+      bonusCount: 3 + extraBonus,
+      feverCount: 3,
+      bubbleCount: 4,
+      cookieCount: 2,
+      stonePairs: 1,
+      mysteryCount: 3,
+      season: getSeasonForLevel(Math.floor(seed % 12) + 1),
+    };
+  }
+
+  // 每 5 關：萌寵派對獎勵關！
+  if (safeLevel % 5 === 0) {
+    return {
+      level: safeLevel,
+      isBonusStage: true,
+      cols: 6,
+      rows: 6,
+      animalTypes: 6,
+      gravity: "down",
+      timeLimit: 32 + Math.min(12, Math.floor(extraTime / 2)),
+      wildcardPairs: 2 + extraWildcardPairs,
+      bonusCount: 4 + extraBonus,
+      feverCount: 4,
+      bubbleCount: 0,
+      cookieCount: 0,
+      stonePairs: 0,
+      mysteryCount: 0,
+      season: getSeasonForLevel(safeLevel),
+    };
+  }
+
+  if (safeLevel === 1) {
+    return {
+      level: safeLevel,
+      isBonusStage: false,
+      cols: 6,
+      rows: 8,
+      animalTypes: 10,
+      gravity: "static",
+      timeLimit: 95 + extraTime,
+      wildcardPairs: 1 + extraWildcardPairs,
+      bonusCount: 2 + extraBonus,
+      feverCount: 2,
+      bubbleCount: 0,
+      cookieCount: 0,
+      stonePairs: 0,
+      mysteryCount: 0,
+      season: getSeasonForLevel(safeLevel),
+    };
+  }
+
+  if (safeLevel === 2) {
+    return {
+      level: safeLevel,
+      isBonusStage: false,
+      cols: 6,
+      rows: 8,
+      animalTypes: 14,
+      gravity: "down",
+      timeLimit: 92 + extraTime,
+      wildcardPairs: 1 + extraWildcardPairs,
+      bonusCount: 2 + extraBonus,
+      feverCount: 2,
+      bubbleCount: 0,
+      cookieCount: 0,
+      stonePairs: 0,
+      mysteryCount: 0,
+      season: getSeasonForLevel(safeLevel),
+    };
+  }
+
+  if (safeLevel === 3) {
+    return {
+      level: safeLevel,
+      isBonusStage: false,
+      cols: 6,
+      rows: 8,
+      animalTypes: 14,
+      gravity: "up",
+      timeLimit: 90 + extraTime,
+      wildcardPairs: 1 + extraWildcardPairs,
+      bonusCount: 3 + extraBonus,
+      feverCount: 2,
+      bubbleCount: 0,
+      cookieCount: 2, // 初次登場：餅乾脆牆！
+      stonePairs: 0,
+      mysteryCount: 2, // 初次登場：神秘問號牌！
+      season: getSeasonForLevel(safeLevel),
+    };
+  }
+
+  if (safeLevel <= 6) {
+    const gravities = ["left", "right", "center"];
+    return {
+      level: safeLevel,
+      isBonusStage: false,
+      cols: 7,
+      rows: 10,
+      animalTypes: 17,
+      gravity: gravities[(safeLevel - 4) % gravities.length],
+      timeLimit: Math.max(102, 118 - (safeLevel - 4) * 5) + extraTime,
+      wildcardPairs: 1 + extraWildcardPairs,
+      bonusCount: 3 + extraBonus,
+      feverCount: 3,
+      bubbleCount: 4 + (safeLevel - 4) * 2,
+      cookieCount: 2,
+      stonePairs: safeLevel >= 6 ? 1 : 0, // Lv 6 初次登場石頭路障！
+      mysteryCount: 3,
+      season: getSeasonForLevel(safeLevel),
+    };
+  }
+
+  // 第 7 關起無盡循環
+  const endlessGravities = ["down", "up", "left", "right", "center"];
+  const endlessOffset = safeLevel - 7;
+  const timeReduction = Math.min(34, endlessOffset * 2);
+
+  return {
+    level: safeLevel,
+    isBonusStage: false,
+    cols: 8,
+    rows: 10,
+    animalTypes: 20,
+    gravity: endlessGravities[endlessOffset % endlessGravities.length],
+    timeLimit: Math.max(92, 126 - timeReduction) + extraTime,
+    wildcardPairs: 2 + extraWildcardPairs,
+    bonusCount: 4 + extraBonus,
+    feverCount: 3,
+    bubbleCount: Math.min(10, 6 + Math.floor(endlessOffset / 2)),
+    cookieCount: Math.min(4, 2 + Math.floor(endlessOffset / 3)),
+    stonePairs: endlessOffset % 2 === 0 ? 1 : 2,
+    mysteryCount: Math.min(6, 3 + Math.floor(endlessOffset / 3)),
+    season: getSeasonForLevel(safeLevel),
+  };
+}

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#bfe9ff" />
+  <title>萌寵連連看 Cute Animal Onet</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 桌面瀏覽器背景氛圍 -->
+  <div class="desktop-backdrop" aria-hidden="true"></div>
+
+  <!-- 主遊戲直式容器 (iPhone 最佳化，桌面自動置中) -->
+  <div id="app" class="app-shell" data-season="spring">
+    <!-- 背景天空、雲朵、四季飄落物與草地 -->
+    <div class="sky-layer" aria-hidden="true">
+      <div class="sun-glow"></div>
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+      <div class="cloud cloud-3"></div>
+      <div id="season-particles" class="season-particles"></div>
+      <div class="hill hill-back"></div>
+      <div class="hill hill-front"></div>
+      <div class="flower flower-1"></div>
+      <div class="flower flower-2"></div>
+      <div class="flower flower-3"></div>
+    </div>
+
+    <!-- 時間冰凍冰晶邊框 -->
+    <div id="freeze-overlay" class="freeze-overlay" aria-hidden="true"></div>
+    <!-- Fever 金色微光邊框 -->
+    <div id="fever-overlay" class="fever-overlay" aria-hidden="true"></div>
+
+    <!-- 頂部資訊列 (約 12%) -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="btn-pause" class="hud-icon-btn" type="button" aria-label="設定與暫停" title="設定 / 暫停">
+          <span class="icon-glyph">⚙️</span>
+        </button>
+        <button id="btn-music-style" class="hud-icon-btn hud-music-btn" type="button" aria-label="切換配樂曲風" title="切換配樂曲風">
+          <span id="bgm-icon" class="icon-glyph">🎵</span>
+          <span id="bgm-label" class="hud-mini-tag">A</span>
+        </button>
+        <div class="level-pill" id="level-pill" title="目前關卡">
+          <span id="level-tag" class="level-tag">LV</span>
+          <span id="level-value" class="level-num">1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer-track" id="timer-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="timer-fill" class="timer-fill"></div>
+          <div class="timer-text-wrap">
+            <span id="timer-icon" class="timer-icon">⏱</span>
+            <span id="timer-text" class="timer-text">90s</span>
+          </div>
+        </div>
+        <!-- Fever 集氣能量條 -->
+        <div class="fever-track" id="fever-track" title="Fever 集氣條">
+          <div id="fever-fill" class="fever-fill"></div>
+          <span class="fever-track-label">⚡</span>
+        </div>
+        <div id="status-chips" class="status-chips">
+          <span id="season-chip" class="status-chip">🌸 春</span>
+          <span id="gravity-chip" class="status-chip">靜態</span>
+          <span id="fever-chip" class="status-chip chip-fever hidden">FEVER ×2</span>
+          <span id="freeze-chip" class="status-chip chip-freeze hidden">冰凍 10s</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-pill">
+          <span class="score-label">SCORE</span>
+          <span id="score-value" class="score-num">0</span>
+        </div>
+        <div id="combo-badge" class="combo-badge hidden" aria-live="polite">
+          Combo <span id="combo-value">x1</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中央棋盤區 (約 70%) -->
+    <main class="playfield-wrap" id="playfield-wrap">
+      <div class="board-stage" id="board-stage">
+        <div id="board-grid" class="board-grid" role="grid" aria-label="萌寵連連看棋盤"></div>
+        <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+        <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+      </div>
+
+      <!-- 柔和提示膠囊 -->
+      <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- 底部拇指道具列 (約 18%) -->
+    <footer class="bottom-dock">
+      <button id="btn-hint" class="dock-btn dock-hint" type="button" data-powerup="hint">
+        <span class="dock-badge" id="badge-hint">3</span>
+        <span class="dock-emoji">🔍</span>
+        <span class="dock-label">提示</span>
+      </button>
+
+      <button id="btn-shuffle" class="dock-btn dock-shuffle" type="button" data-powerup="shuffle">
+        <span class="dock-badge" id="badge-shuffle">3</span>
+        <span class="dock-emoji">🔀</span>
+        <span class="dock-label">洗牌</span>
+      </button>
+
+      <button id="btn-wand" class="dock-btn dock-wand" type="button" data-powerup="wand">
+        <span class="dock-badge" id="badge-wand">2</span>
+        <span class="dock-emoji">🪄</span>
+        <span class="dock-label">魔杖</span>
+      </button>
+
+      <button id="btn-freeze" class="dock-btn dock-freeze" type="button" data-powerup="freeze">
+        <span class="dock-badge" id="badge-freeze">2</span>
+        <span class="dock-emoji">❄️</span>
+        <span class="dock-label">冰凍</span>
+      </button>
+    </footer>
+
+    <!-- ============ 標題畫面 Overlay ============ -->
+    <section id="screen-title" class="overlay-screen">
+      <div class="modal-card title-card">
+        <div class="title-mascot-row" aria-hidden="true">
+          <span class="mascot-bubble m1"><img src="./assets/animals/animal_10.png" alt="柴犬" /></span>
+          <span class="mascot-bubble m2"><img src="./assets/animals/animal_06.png" alt="兔子" /></span>
+          <span class="mascot-bubble m3"><img src="./assets/animals/animal_15.png" alt="熊貓" /></span>
+        </div>
+        <h1 class="game-title">
+          <span class="title-main">萌寵連連看</span>
+          <span class="title-sub">Cute Animal Onet</span>
+        </h1>
+
+        <div class="best-stats-row best-stats-3">
+          <div class="stat-box">
+            <span class="stat-label">最高分</span>
+            <span id="title-best-score" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">最高關卡</span>
+            <span id="title-best-level" class="stat-val">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">總星數</span>
+            <span id="title-total-stars" class="stat-val">⭐0</span>
+          </div>
+        </div>
+
+        <div class="mode-switch mode-switch-3" role="radiogroup" aria-label="選擇遊戲模式">
+          <button type="button" class="mode-btn active" data-mode="timed" id="mode-timed">
+            <span class="mode-emoji">⏱️</span>
+            <span class="mode-name">闖關</span>
+            <span class="mode-desc">倒數祝福</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="daily" id="mode-daily">
+            <span class="mode-emoji">📅</span>
+            <span class="mode-name">今日挑戰</span>
+            <span id="daily-desc" class="mode-desc">每日同盤</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="zen" id="mode-zen">
+            <span class="mode-emoji">🌿</span>
+            <span class="mode-name">放空</span>
+            <span class="mode-desc">無限時間</span>
+          </button>
+        </div>
+
+        <button id="btn-start" class="primary-cta" type="button">
+          <span>開始遊戲</span>
+          <span class="cta-sparkle">✨</span>
+        </button>
+
+        <div class="quick-audio-row">
+          <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/20</span></button>
+          <button id="title-toggle-bgm" class="mini-pill-btn" type="button">🎵 開</button>
+          <button id="title-toggle-sfx" class="mini-pill-btn" type="button">🔔 開</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 暫停與設定 Overlay ============ -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card compact-card">
+        <h2 class="modal-title">遊戲暫停</h2>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>配樂 (BGM)</span>
+            <button id="pause-toggle-bgm" class="toggle-pill on" type="button">開</button>
+          </div>
+          <div class="setting-row">
+            <span>音效 (SFX)</span>
+            <button id="pause-toggle-sfx" class="toggle-pill on" type="button">開</button>
+          </div>
+          <div class="setting-row">
+            <span>配樂曲風</span>
+            <button id="pause-cycle-bgm" class="style-pill" type="button">A 陽光烏克麗麗</button>
+          </div>
+          <div class="setting-row">
+            <span>目前模式</span>
+            <span id="pause-mode-text" class="info-pill">闖關模式</span>
+          </div>
+          <div id="pause-blessings-row" class="setting-row hidden">
+            <span>已獲祝福</span>
+            <span id="pause-blessings-list" class="blessing-mini-list"></span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-cta" type="button">繼續遊玩</button>
+          <div class="modal-split-actions">
+            <button id="btn-pause-dex" class="secondary-cta" type="button">📖 萌寵圖鑑</button>
+            <button id="btn-restart" class="secondary-cta" type="button">🔄 重來</button>
+          </div>
+          <button id="btn-home" class="ghost-cta" type="button">返回首頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 過關結算 + 三選一祝福 Overlay ============ -->
+    <section id="screen-clear" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card compact-card clear-card">
+        <div id="clear-stars" class="clear-stars" aria-label="關卡星等">⭐ ⭐ ⭐</div>
+        <h2 id="clear-title" class="modal-title">太棒啦！過關囉</h2>
+        <p id="clear-subtitle" class="modal-subtitle">第 1 關 完成</p>
+        <div class="summary-grid">
+          <div class="sum-item">
+            <span class="sum-label">本關分數</span>
+            <span id="clear-score" class="sum-val">0</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">時間獎勵</span>
+            <span id="clear-bonus" class="sum-val">+0</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">最大連擊</span>
+            <span id="clear-combo" class="sum-val">x1</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">目前總分</span>
+            <span id="clear-total" class="sum-val">0</span>
+          </div>
+        </div>
+
+        <!-- 三選一肉鴿祝福區 -->
+        <div id="blessing-section" class="blessing-section">
+          <div class="blessing-heading">✨ 選擇 1 項萌寵祝福帶進下一關</div>
+          <div id="blessing-choices" class="blessing-choices"></div>
+        </div>
+
+        <p id="clear-next-hint" class="next-level-hint">下一關：第 2 關</p>
+        <button id="btn-next-level" class="primary-cta hidden" type="button">返回首頁 ➡️</button>
+      </div>
+    </section>
+
+    <!-- ============ 20 種萌寵圖鑑冊 Overlay ============ -->
+    <section id="screen-dex" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card dex-card">
+        <div class="dex-header">
+          <h2 class="modal-title">📖 萌寵圖鑑</h2>
+          <button id="btn-close-dex" class="dex-close-btn" type="button" aria-label="關閉圖鑑">✕</button>
+        </div>
+        <p id="dex-progress-text" class="modal-subtitle">點擊任意萌寵聽聽牠的可愛叫聲！（已解鎖 0/20）</p>
+        <div id="dex-spotlight" class="dex-spotlight">
+          <div id="dex-spot-icon" class="dex-spot-icon">🐾</div>
+          <div class="dex-spot-info">
+            <div class="dex-spot-title-row">
+              <span id="dex-spot-name" class="dex-spot-name">點選萌寵互動</span>
+              <span id="dex-spot-stars" class="dex-spot-stars"></span>
+            </div>
+            <div id="dex-spot-bio" class="dex-spot-bio">消除萌寵累計次數解鎖銅／銀／金星勳章！</div>
+          </div>
+        </div>
+        <div id="dex-grid" class="dex-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 遊戲結束 Overlay ============ -->
+    <section id="screen-gameover" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card compact-card gameover-card">
+        <div class="gameover-emoji" aria-hidden="true">🥺</div>
+        <h2 class="modal-title">時間到囉！</h2>
+        <p id="gameover-subtitle" class="modal-subtitle">下次一定可以更高分</p>
+        <div class="summary-grid">
+          <div class="sum-item">
+            <span class="sum-label">最終分數</span>
+            <span id="over-score" class="sum-val">0</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">抵達關卡</span>
+            <span id="over-level" class="sum-val">1</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">歷史最高分</span>
+            <span id="over-best-score" class="sum-val">0</span>
+          </div>
+          <div class="sum-item">
+            <span class="sum-label">歷史最高關</span>
+            <span id="over-best-level" class="sum-val">1</span>
+          </div>
+        </div>
+        <div id="new-record-ribbon" class="record-ribbon hidden">🎉 刷新最高紀錄！</div>
+        <div class="modal-actions">
+          <button id="btn-retry" class="primary-cta" type="button">再挑戰一次</button>
+          <button id="btn-over-home" class="ghost-cta" type="button">返回首頁</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

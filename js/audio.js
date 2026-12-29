@@ -1,0 +1,848 @@
+/**
+ * 萌寵連連看 Cute Animal Onet — Web Audio API 零依賴音效與配樂引擎
+ * - 首次 pointerdown 自動喚醒 AudioContext（支援 iOS Safari）
+ * - 清脆 SFX 合成器（0.08s – 0.25s）與五聲音階連擊升調
+ * - 3 種輕快循環 BGM（陽光烏克麗麗 / 輕快木琴 / 慵懶 Bossa）
+ * - 預留外部 MP3 載入接口（registerExternalBgm）
+ */
+
+import { BGM_STYLES } from "./config.js";
+
+// 大調五聲音階（C5 -> D5 -> E5 -> G5 -> A5 -> C6 -> D6 -> E6）
+const PENTATONIC_SCALE = [
+  523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51,
+];
+
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+export class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.bgmGain = null;
+    this.sfxGain = null;
+
+    this.bgmMuted = false;
+    this.sfxMuted = false;
+    this.styleIndex = 0;
+
+    this.isBgmPlaying = false;
+    this.urgentTempo = false;
+    this.schedulerTimer = null;
+    this.nextStepTime = 0;
+    this.stepIndex = 0;
+
+    // 外部 MP3 預留接口（BGM / 動物叫聲）
+    this.externalUrls = new Map();
+    this.externalBuffers = new Map();
+    this.externalSource = null;
+    this.externalVoiceBuffers = new Map();
+    this.noiseBuffer = null;
+  }
+
+  getNoiseBuffer() {
+    if (!this.ctx) return null;
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const len = Math.floor(this.ctx.sampleRate * 0.25);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buf;
+    return buf;
+  }
+
+  /**
+   * 預留外部動物叫聲 MP3/WAV 載入接口
+   * 用法：audio.registerExternalAnimalVoice("animal_04", "./assets/audio/duck.mp3")
+   */
+  async registerExternalAnimalVoice(animalType, url) {
+    if (!this.ctx) return false;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return false;
+      const arrBuf = await resp.arrayBuffer();
+      const audioBuf = await this.ctx.decodeAudioData(arrBuf);
+      this.externalVoiceBuffers.set(animalType, audioBuf);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  initOrUnlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.85;
+      this.masterGain.connect(this.ctx.destination);
+
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.gain.value = this.bgmMuted ? 0 : 0.24;
+      this.bgmGain.connect(this.masterGain);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = this.sfxMuted ? 0 : 0.6;
+      this.sfxGain.connect(this.masterGain);
+    }
+
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+
+    if (this.isBgmPlaying && !this.schedulerTimer && !this.externalSource) {
+      this.startBgm(this.styleIndex);
+    }
+  }
+
+  setBgmMuted(muted) {
+    this.bgmMuted = Boolean(muted);
+    if (this.bgmGain && this.ctx) {
+      this.bgmGain.gain.setTargetAtTime(
+        this.bgmMuted ? 0 : 0.24,
+        this.ctx.currentTime,
+        0.04
+      );
+    }
+  }
+
+  setSfxMuted(muted) {
+    this.sfxMuted = Boolean(muted);
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(
+        this.sfxMuted ? 0 : 0.6,
+        this.ctx.currentTime,
+        0.03
+      );
+    }
+  }
+
+  getStyleMeta() {
+    return BGM_STYLES[this.styleIndex % BGM_STYLES.length];
+  }
+
+  setStyle(index) {
+    const normalized = ((index % BGM_STYLES.length) + BGM_STYLES.length) % BGM_STYLES.length;
+    if (normalized === this.styleIndex && this.isBgmPlaying) return this.getStyleMeta();
+    this.styleIndex = normalized;
+    this.stepIndex = 0;
+    if (this.isBgmPlaying) {
+      this.stopExternalBgm();
+      if (this.ctx && this.ctx.state === "running") {
+        this.startBgm(this.styleIndex);
+      }
+    }
+    return this.getStyleMeta();
+  }
+
+  cycleStyle() {
+    return this.setStyle(this.styleIndex + 1);
+  }
+
+  /**
+   * 預留外部 MP3 BGM 載入接口
+   * 用法：audio.registerExternalBgm(0, "./assets/audio/bgm_a.mp3")
+   */
+  async registerExternalBgm(styleIndex, url) {
+    this.externalUrls.set(styleIndex, url);
+    if (!this.ctx) return false;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return false;
+      const arrBuf = await resp.arrayBuffer();
+      const audioBuf = await this.ctx.decodeAudioData(arrBuf);
+      this.externalBuffers.set(styleIndex, audioBuf);
+      if (this.isBgmPlaying && this.styleIndex === styleIndex) {
+        this.startBgm(styleIndex);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  stopExternalBgm() {
+    if (this.externalSource) {
+      try {
+        this.externalSource.stop();
+        this.externalSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.externalSource = null;
+    }
+  }
+
+  startBgm(styleIndex = this.styleIndex) {
+    this.styleIndex =
+      ((styleIndex % BGM_STYLES.length) + BGM_STYLES.length) % BGM_STYLES.length;
+    this.isBgmPlaying = true;
+    this.stopScheduler();
+    this.stopExternalBgm();
+
+    if (!this.ctx) return;
+
+    // 若已載入外部 MP3 Buffer，優先播放 MP3
+    const extBuf = this.externalBuffers.get(this.styleIndex);
+    if (extBuf) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = extBuf;
+      src.loop = true;
+      src.connect(this.bgmGain);
+      src.start();
+      this.externalSource = src;
+      return;
+    }
+
+    this.stepIndex = 0;
+    this.nextStepTime = this.ctx.currentTime + 0.08;
+    this.schedulerTimer = setInterval(() => this.scheduleLoop(), 100);
+  }
+
+  stopBgm() {
+    this.isBgmPlaying = false;
+    this.stopScheduler();
+    this.stopExternalBgm();
+  }
+
+  stopScheduler() {
+    if (this.schedulerTimer) {
+      clearInterval(this.schedulerTimer);
+      this.schedulerTimer = null;
+    }
+  }
+
+  setUrgentTempo(urgent) {
+    this.urgentTempo = Boolean(urgent);
+  }
+
+  scheduleLoop() {
+    if (!this.ctx || !this.isBgmPlaying || this.ctx.state !== "running") return;
+    const lookahead = 0.28;
+    const stepDurations = [0.255, 0.235, 0.29]; // A: ~118bpm, B: ~128bpm, C: ~103bpm (8th notes)
+    const baseStep = stepDurations[this.styleIndex] || 0.25;
+    // 時間剩餘 <= 30% 時，BGM 自動加速 14% 營造刺激感
+    const stepDur = this.urgentTempo ? baseStep * 0.86 : baseStep;
+
+    while (this.nextStepTime < this.ctx.currentTime + lookahead) {
+      const step = this.stepIndex % 32;
+      if (this.styleIndex === 0) {
+        this.playUkuleleStep(step, this.nextStepTime, stepDur);
+      } else if (this.styleIndex === 1) {
+        this.playMarimbaStep(step, this.nextStepTime, stepDur);
+      } else {
+        this.playBossaStep(step, this.nextStepTime, stepDur);
+      }
+      this.nextStepTime += stepDur;
+      this.stepIndex++;
+    }
+  }
+
+  // Style A: 陽光烏克麗麗 (C - G - Am - F)
+  playUkuleleStep(step, time, stepDur) {
+    const chords = [
+      [60, 64, 67, 72], // C
+      [55, 59, 62, 67], // G
+      [57, 60, 64, 69], // Am
+      [53, 57, 60, 65], // F
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    const chord = chords[bar];
+
+    // 撥弦節奏: D - D U - U D U
+    if ([0, 2, 3, 5, 6, 7].includes(beat)) {
+      const vol = beat === 0 ? 0.14 : 0.08;
+      chord.forEach((n, idx) => {
+        this.playPluck(midiToFreq(n), time + idx * 0.011, 0.22, vol, "triangle");
+      });
+    }
+
+    // 輕快點綴主旋律
+    const melody = {
+      0: 76, 3: 79, 4: 76, 6: 74,
+      8: 74, 10: 79, 12: 74, 14: 71,
+      16: 72, 19: 76, 20: 79, 22: 76,
+      24: 77, 26: 76, 28: 74, 30: 72,
+    };
+    if (melody[step] !== undefined) {
+      this.playPluck(midiToFreq(melody[step]), time, stepDur * 1.4, 0.11, "sine");
+    }
+  }
+
+  // Style B: 輕快木琴 (F - C - Dm - Bb)
+  playMarimbaStep(step, time, stepDur) {
+    const bass = [53, 48, 50, 46];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+
+    if (beat === 0 || beat === 4) {
+      this.playTone(midiToFreq(bass[bar] - 12), time, 0.18, 0.16, "sine");
+    }
+
+    const pattern = [
+      65, 69, 72, 74, 72, 69, 72, 77,
+      72, 76, 79, 76, 74, 72, 69, 72,
+      69, 74, 77, 74, 72, 69, 65, 69,
+      70, 74, 77, 74, 72, 70, 69, 65,
+    ];
+    if (beat % 2 === 0 || beat === 3 || beat === 7) {
+      this.playPluck(midiToFreq(pattern[step]), time, stepDur * 0.85, 0.13, "sine");
+    }
+  }
+
+  // Style C: 慵懶可愛 Bossa Nova (Gmaj7 - Em7 - Am7 - D7)
+  playBossaStep(step, time, stepDur) {
+    const chords = [
+      [55, 59, 62, 66], // Gmaj7
+      [52, 55, 59, 62], // Em7
+      [57, 60, 64, 67], // Am7
+      [50, 54, 57, 60], // D7
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    const chord = chords[bar];
+
+    // Bossa 切分和弦
+    if ([0, 3, 6].includes(beat)) {
+      chord.forEach((n, idx) => {
+        this.playPluck(
+          midiToFreq(n),
+          time + idx * 0.008,
+          stepDur * 1.6,
+          0.075,
+          "sine"
+        );
+      });
+    }
+
+    // 柔和貝斯
+    const bassNotes = [43, 40, 45, 38];
+    if (beat === 0) {
+      this.playTone(midiToFreq(bassNotes[bar]), time, stepDur * 2.2, 0.14, "triangle");
+    } else if (beat === 4) {
+      this.playTone(midiToFreq(bassNotes[bar] + 7), time, stepDur * 1.6, 0.11, "triangle");
+    }
+
+    // 輕柔裝飾音
+    const lead = {
+      2: 74, 5: 78, 10: 76, 13: 74, 18: 72, 21: 76, 26: 74, 30: 71,
+    };
+    if (lead[step] !== undefined) {
+      this.playPluck(midiToFreq(lead[step]), time, stepDur * 1.5, 0.09, "triangle");
+    }
+  }
+
+  playTone(freq, time, duration, volume, type = "sine") {
+    if (!this.ctx || !this.bgmGain) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(volume, time + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(gain);
+    gain.connect(this.bgmGain);
+    osc.start(time);
+    osc.stop(time + duration + 0.02);
+  }
+
+  playPluck(freq, time, duration, volume, type = "triangle") {
+    if (!this.ctx || !this.bgmGain) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(volume, time + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(gain);
+    gain.connect(this.bgmGain);
+    osc.start(time);
+    osc.stop(time + duration + 0.02);
+  }
+
+  // ==================== SFX 合成器 (0.08s – 0.25s) ====================
+
+  // 點選卡牌：短促明亮的高頻正弦波滑音（清脆「啵」）
+  playSelect() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(920, t + 0.075);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.28, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.11);
+  }
+
+  // 配對成功：清脆水晶鈴聲 + 大調五聲音階連擊升調
+  playMatch(combo = 1) {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const idx = Math.min(PENTATONIC_SCALE.length - 1, Math.max(0, combo - 1));
+    const baseFreq = PENTATONIC_SCALE[idx];
+
+    // 主音 (三角波)
+    const osc1 = this.ctx.createOscillator();
+    const g1 = this.ctx.createGain();
+    osc1.type = "triangle";
+    osc1.frequency.setValueAtTime(baseFreq, t);
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.linearRampToValueAtTime(0.34, t + 0.01);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc1.connect(g1);
+    g1.connect(this.sfxGain);
+    osc1.start(t);
+    osc1.stop(t + 0.23);
+
+    // 高八度微泛音 (正弦波)
+    const osc2 = this.ctx.createOscillator();
+    const g2 = this.ctx.createGain();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(baseFreq * 2, t + 0.02);
+    g2.gain.setValueAtTime(0.0001, t + 0.02);
+    g2.gain.linearRampToValueAtTime(0.16, t + 0.032);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+    osc2.connect(g2);
+    g2.connect(this.sfxGain);
+    osc2.start(t + 0.02);
+    osc2.stop(t + 0.22);
+  }
+
+  // 配對失敗：短促柔和的低頻木頭敲擊聲
+  playFail() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(210, t);
+    osc.frequency.exponentialRampToValueAtTime(125, t + 0.09);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.28, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.12);
+  }
+
+  // 泡泡破裂
+  playBubblePop() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(340, t);
+    osc.frequency.exponentialRampToValueAtTime(1080, t + 0.09);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.25, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.13);
+  }
+
+  // 道具觸發閃亮上行琶音 (<= 0.25s)
+  playPowerup() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [659.25, 880, 1046.5, 1318.51];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.038;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.2, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.12);
+    });
+  }
+
+  // 魔法洗牌
+  playShuffle() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.032;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.1);
+    });
+  }
+
+  // 時間冰凍
+  playFreeze() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [1174.66, 1567.98, 2093.0];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.025;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.15, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.2);
+    });
+  }
+
+  // 驚喜禮物盒 / Fever
+  playBonus() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    [783.99, 1046.5, 1318.51].forEach((f, i) => {
+      const start = t + i * 0.045;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.24, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.14);
+    });
+  }
+
+  // 翻開神秘問號牌
+  playFlip() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("sine", 380, [740, 620], t, 0.11, 0.22);
+    this.sfxNoiseBurst(t, 0.04, 0.06, 1800, 2.0);
+  }
+
+  // 餅乾脆牆裂開 / 碎裂
+  playCookieCrack(shattered = false) {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxNoiseBurst(t, shattered ? 0.14 : 0.08, shattered ? 0.16 : 0.12, shattered ? 1500 : 1200, 2.4);
+    this.sfxGlide("triangle", shattered ? 540 : 360, shattered ? 210 : 180, t, 0.09, 0.14);
+  }
+
+  // Fever 集氣爆發大號角
+  playFeverBurst() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.042;
+      this.sfxGlide("triangle", f, f * 1.02, start, 0.18, 0.22);
+    });
+  }
+
+  // 選擇肉鴿祝福
+  playBlessing() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [659.25, 880, 1174.66, 1567.98];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.045;
+      this.sfxGlide("sine", f, f, start, 0.16, 0.22);
+    });
+  }
+
+  // 過關慶祝音效
+  playClear() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.065;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.24, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.23);
+    });
+  }
+
+  // 遊戲結束（輕柔不刺耳）
+  playGameOver() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [440, 392, 349.23, 293.66];
+    notes.forEach((f, i) => {
+      const start = t + i * 0.09;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.2, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(start);
+      osc.stop(start + 0.2);
+    });
+  }
+
+  // ==================== 20 種可愛動物專屬短促叫聲合成器 ====================
+
+  sfxGlide(type, fStart, fEnd, start, dur, vol, filterCfg = null) {
+    if (!this.ctx || !this.sfxGain) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, fStart), start);
+    if (Array.isArray(fEnd)) {
+      const step = dur / fEnd.length;
+      fEnd.forEach((freq, idx) => {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(40, freq),
+          start + step * (idx + 1)
+        );
+      });
+    } else {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), start + dur);
+    }
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(vol, start + Math.min(0.018, dur * 0.22));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    if (filterCfg) {
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = filterCfg.type || "bandpass";
+      filt.frequency.setValueAtTime(filterCfg.freq || 1000, start);
+      if (filterCfg.q !== undefined) filt.Q.setValueAtTime(filterCfg.q, start);
+      osc.connect(filt);
+      filt.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(this.sfxGain);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  sfxNoiseBurst(start, dur, vol, freq = 1200, q = 2.5, type = "bandpass") {
+    const buf = this.getNoiseBuffer();
+    if (!buf || !this.ctx || !this.sfxGain) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = type;
+    filt.frequency.setValueAtTime(freq, start);
+    filt.Q.setValueAtTime(q, start);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(vol, start + Math.min(0.012, dur * 0.3));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    src.connect(filt);
+    filt.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start(start);
+    src.stop(start + dur + 0.02);
+  }
+
+  sfxTremoloVoice(waveType, baseFreq, lfoFreq, lfoDepth, start, dur, vol, filterFreq = 1200) {
+    if (!this.ctx || !this.sfxGain) return;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const ampGain = this.ctx.createGain();
+    const filt = this.ctx.createBiquadFilter();
+
+    osc.type = waveType;
+    osc.frequency.setValueAtTime(baseFreq, start);
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(lfoFreq, start);
+    lfoGain.gain.setValueAtTime(lfoDepth, start);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    filt.type = "bandpass";
+    filt.frequency.setValueAtTime(filterFreq, start);
+    filt.Q.setValueAtTime(1.8, start);
+
+    ampGain.gain.setValueAtTime(0.0001, start);
+    ampGain.gain.linearRampToValueAtTime(vol, start + 0.018);
+    ampGain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(filt);
+    filt.connect(ampGain);
+    ampGain.connect(this.sfxGain);
+
+    osc.start(start);
+    lfo.start(start);
+    osc.stop(start + dur + 0.02);
+    lfo.stop(start + dur + 0.02);
+  }
+
+  /**
+   * 播放對應動物的可愛短促叫聲（約 0.16s – 0.32s）
+   * 對應 assets/animals/animal_01.png ~ animal_20.png 的實際動物順序
+   */
+  playAnimalVoice(animalType) {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+
+    // 優先使用已註冊的外部 MP3/WAV
+    const extVoice = this.externalVoiceBuffers.get(animalType);
+    if (extVoice) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = extVoice;
+      src.connect(this.sfxGain);
+      src.start(this.ctx.currentTime + 0.02);
+      return;
+    }
+
+    const t = this.ctx.currentTime + 0.035;
+
+    switch (animalType) {
+      case "animal_01": // 橘貓：甜美「喵~」
+        this.sfxGlide("triangle", 580, [940, 700], t, 0.24, 0.26, { type: "bandpass", freq: 1450, q: 1.6 });
+        this.sfxGlide("sine", 1160, [1880, 1400], t, 0.21, 0.1);
+        break;
+
+      case "animal_02": // 小獅子：迷你可愛「嗷嗚~」
+        this.sfxGlide("sawtooth", 190, [265, 165], t, 0.25, 0.2, { type: "lowpass", freq: 720, q: 2 });
+        this.sfxNoiseBurst(t, 0.14, 0.07, 680, 2.2);
+        break;
+
+      case "animal_03": // 長頸鹿：溫柔鼻音「嗯~嗯~」
+        this.sfxGlide("triangle", 290, [360, 310], t, 0.13, 0.2, { type: "lowpass", freq: 900 });
+        this.sfxGlide("triangle", 340, [420, 355], t + 0.11, 0.15, 0.18, { type: "lowpass", freq: 950 });
+        break;
+
+      case "animal_04": // 小鴨：超經典兩聲「呱呱！」
+        this.sfxGlide("sawtooth", 560, [430, 300], t, 0.105, 0.26, { type: "bandpass", freq: 1220, q: 3.4 });
+        this.sfxGlide("sawtooth", 520, [390, 270], t + 0.01, 0.09, 0.14, { type: "bandpass", freq: 1680, q: 3.2 });
+        this.sfxGlide("sawtooth", 590, [450, 310], t + 0.125, 0.11, 0.28, { type: "bandpass", freq: 1260, q: 3.5 });
+        this.sfxGlide("sawtooth", 540, [410, 290], t + 0.135, 0.09, 0.14, { type: "bandpass", freq: 1750, q: 3.2 });
+        break;
+
+      case "animal_05": // 小豬：俏皮兩聲「哼哼 / 呼呼」
+        this.sfxGlide("sawtooth", 250, [360, 230], t, 0.095, 0.19, { type: "bandpass", freq: 620, q: 3.0 });
+        this.sfxNoiseBurst(t, 0.06, 0.06, 820, 3.0);
+        this.sfxGlide("sawtooth", 280, [390, 250], t + 0.11, 0.105, 0.21, { type: "bandpass", freq: 680, q: 3.0 });
+        this.sfxNoiseBurst(t + 0.11, 0.06, 0.06, 880, 3.0);
+        break;
+
+      case "animal_06": // 兔子：可愛軟萌「啾啾」
+        this.sfxGlide("sine", 1320, [1720, 1480], t, 0.08, 0.19);
+        this.sfxGlide("sine", 1460, [1880, 1620], t + 0.095, 0.09, 0.2);
+        break;
+
+      case "animal_07": // 紅鶴：熱帶鼻音「嘎！嘎！」
+        this.sfxGlide("sawtooth", 710, [560, 480], t, 0.095, 0.2, { type: "bandpass", freq: 1380, q: 3.8 });
+        this.sfxGlide("sawtooth", 680, [520, 460], t + 0.11, 0.105, 0.19, { type: "bandpass", freq: 1320, q: 3.8 });
+        break;
+
+      case "animal_08": // 無尾熊：呆萌低聲「嚕嚕」
+        this.sfxTremoloVoice("triangle", 195, 20, 28, t, 0.24, 0.24, 520);
+        break;
+
+      case "animal_09": // 狐狸：輕快「嗷！嗷！」
+        this.sfxGlide("triangle", 760, [1260, 680], t, 0.1, 0.24, { type: "bandpass", freq: 1600, q: 1.8 });
+        this.sfxGlide("triangle", 820, [1320, 740], t + 0.115, 0.105, 0.22, { type: "bandpass", freq: 1650, q: 1.8 });
+        break;
+
+      case "animal_10": // 柴犬：元氣兩聲「汪汪！」
+        this.sfxGlide("triangle", 390, [570, 290], t, 0.09, 0.3, { type: "bandpass", freq: 880, q: 1.8 });
+        this.sfxNoiseBurst(t, 0.045, 0.09, 1100, 1.8);
+        this.sfxGlide("triangle", 430, [620, 320], t + 0.115, 0.095, 0.3, { type: "bandpass", freq: 940, q: 1.8 });
+        this.sfxNoiseBurst(t + 0.115, 0.045, 0.08, 1200, 1.8);
+        break;
+
+      case "animal_11": // 樹蛙：冒泡「呱嚕／咕呱！」
+        this.sfxTremoloVoice("sawtooth", 240, 28, 55, t, 0.11, 0.22, 760);
+        this.sfxGlide("triangle", 220, [480, 340], t + 0.105, 0.12, 0.25, { type: "bandpass", freq: 880, q: 2.8 });
+        break;
+
+      case "animal_12": // 鯨魚：夢幻「嗚—」+ 小水泡
+        this.sfxGlide("sine", 420, [780, 560, 340], t, 0.28, 0.24);
+        this.sfxGlide("sine", 980, 1480, t + 0.2, 0.07, 0.1);
+        break;
+
+      case "animal_13": // 貓頭鷹：溫暖「咕～咕～」
+        this.sfxGlide("sine", 540, 480, t, 0.11, 0.26);
+        this.sfxGlide("sine", 520, 445, t + 0.135, 0.15, 0.28);
+        break;
+
+      case "animal_14": // 小恐龍：可愛迷你「嗷！」
+        this.sfxGlide("sawtooth", 560, [860, 330], t, 0.21, 0.2, { type: "lowpass", freq: 1450, q: 2.2 });
+        this.sfxNoiseBurst(t + 0.02, 0.1, 0.06, 900, 2.0);
+        break;
+
+      case "animal_15": // 熊貓：軟萌「咩嗚～」
+        this.sfxTremoloVoice("triangle", 460, 12, 24, t, 0.22, 0.22, 1100);
+        break;
+
+      case "animal_16": // 乳牛：迷你溫和「哞～」
+        this.sfxGlide("sawtooth", 185, [225, 178], t, 0.28, 0.22, { type: "lowpass", freq: 520, q: 2.2 });
+        this.sfxGlide("triangle", 185, [225, 178], t, 0.27, 0.16);
+        break;
+
+      case "animal_17": // 綿羊：顫音「咩～咩～」
+        this.sfxTremoloVoice("sawtooth", 450, 15, 36, t, 0.12, 0.18, 1250);
+        this.sfxTremoloVoice("sawtooth", 480, 16, 40, t + 0.13, 0.14, 0.18, 1300);
+        break;
+
+      case "animal_18": // 水豚：佛系輕哼「唧～」
+        this.sfxGlide("sine", 1080, [1180, 960], t, 0.16, 0.14);
+        this.sfxGlide("triangle", 320, 260, t + 0.02, 0.14, 0.12);
+        break;
+
+      case "animal_19": // 刺蝟：俏皮「噗嘰！」
+        this.sfxNoiseBurst(t, 0.065, 0.08, 1800, 2.4);
+        this.sfxGlide("sine", 1480, [1960, 1600], t + 0.055, 0.095, 0.19);
+        break;
+
+      case "animal_20": // 企鵝：可愛兩聲「唧唧！」
+        this.sfxGlide("square", 720, [940, 680], t, 0.085, 0.13, { type: "bandpass", freq: 1450, q: 2.6 });
+        this.sfxGlide("square", 780, [1020, 720], t + 0.105, 0.095, 0.14, { type: "bandpass", freq: 1520, q: 2.6 });
+        break;
+
+      default: // 萬能彩虹星：魔法閃亮雙連音
+        this.sfxGlide("triangle", 880, 1318.5, t, 0.12, 0.18);
+        this.sfxGlide("sine", 1174.66, 1760, t + 0.075, 0.15, 0.16);
+        break;
+    }
+  }
+}
