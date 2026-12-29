@@ -145,6 +145,7 @@ class CuteOnetGame {
       modeDaily: document.getElementById("mode-daily"),
       modeZen: document.getElementById("mode-zen"),
       btnStart: document.getElementById("btn-start"),
+      btnStartLabel: document.getElementById("btn-start-label"),
       btnOpenHelp: document.getElementById("btn-open-help"),
       btnOpenLevels: document.getElementById("btn-open-levels"),
       btnOpenDex: document.getElementById("btn-open-dex"),
@@ -672,6 +673,19 @@ class CuteOnetGame {
     this.dom.modeDaily.addEventListener("click", () => this.selectMode("daily"));
     this.dom.modeZen.addEventListener("click", () => this.selectMode("zen"));
 
+    // 封面大頭貼點擊彈跳 + 發出該動物專屬叫聲
+    document.querySelectorAll(".cover-head, .cover-sticker").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.animal;
+        if (!type) return;
+        this.audio.initOrUnlock();
+        this.audio.playAnimalVoice(type);
+        btn.classList.remove("hop");
+        void btn.offsetWidth;
+        btn.classList.add("hop");
+      });
+    });
+
     this.dom.btnStart.addEventListener("click", () => {
       this.audio.initOrUnlock();
       this.audio.playSelect();
@@ -843,6 +857,17 @@ class CuteOnetGame {
     };
     this.dom.pauseModeText.textContent = modeLabels[m] || "闖關模式";
 
+    const ctaLabels = {
+      timed: "開始闖關冒險",
+      move: "開始限步益智",
+      daily: "挑戰今日盤面",
+      zen: "進入放空模式",
+      challenge: "接受好友挑戰",
+    };
+    if (this.dom.btnStartLabel) {
+      this.dom.btnStartLabel.textContent = ctaLabels[m] || "開始遊戲";
+    }
+
     const { dateKey } = getTodaySeedInfo();
     const bestToday = this.dailyRecord[dateKey];
     this.dom.dailyDesc.textContent = bestToday ? `最佳 ${bestToday}s` : "每日同盤";
@@ -873,7 +898,7 @@ class CuteOnetGame {
 
   updateTitleStats() {
     this.dom.titleBestScore.textContent = this.prefs.bestScore.toLocaleString();
-    this.dom.titleBestLevel.textContent = String(this.prefs.bestLevel);
+    this.dom.titleBestLevel.textContent = `${this.prefs.bestLevel}/${MAX_LEVEL}`;
     this.dom.titleStarCoins.textContent = `⭐${this.starCoins}`;
     this.dom.titleDexCount.textContent = `${this.getDexUnlockedCount()}/${ANIMALS.length}`;
     this.syncPrefsUI();

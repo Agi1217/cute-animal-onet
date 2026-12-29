@@ -160,79 +160,126 @@
       </button>
     </footer>
 
-    <!-- ============ 標題畫面 + 星星萌寵小牧場 ============ -->
-    <section id="screen-title" class="overlay-screen title-screen">
-      <!-- 互動活景牧場（擺設與解鎖萌寵會在草地散步） -->
+    <!-- ============ 標題畫面（超可愛動物大頭貼封面 + 4 模式特色卡片 + 互動牧場） ============ -->
+    <section id="screen-title" class="overlay-screen title-screen cover-screen">
+      <!-- 互動活景牧場 -->
       <div id="ranch-stage" class="ranch-stage" aria-label="萌寵小牧場">
         <div id="ranch-decor-layer" class="ranch-decor-layer" aria-hidden="true"></div>
         <div id="ranch-pets-layer" class="ranch-pets-layer"></div>
       </div>
 
-      <div class="modal-card title-card">
-        <div class="title-mascot-row" aria-hidden="true">
-          <span class="mascot-bubble m1"><img src="./assets/animals/animal_10.png" alt="柴犬" /></span>
-          <span class="mascot-bubble m2"><img src="./assets/animals/animal_06.png" alt="兔子" /></span>
-          <span class="mascot-bubble m3"><img src="./assets/animals/animal_15.png" alt="熊貓" /></span>
-        </div>
-        <h1 class="game-title">
-          <span class="title-main">萌寵連連看</span>
-          <span class="title-sub">Cute Animal Onet</span>
-        </h1>
+      <!-- 封面背景星光閃爍與角落探頭大頭貼 -->
+      <div class="cover-bg-sparkle s1" aria-hidden="true">✨</div>
+      <div class="cover-bg-sparkle s2" aria-hidden="true">💖</div>
+      <div class="cover-bg-sparkle s3" aria-hidden="true">⭐</div>
+      <div class="cover-bg-sparkle s4" aria-hidden="true">🌸</div>
 
-        <div id="challenge-banner" class="challenge-banner hidden">
-          🏆 好友挑戰！目標分數 <span id="challenge-target-text">0</span>
+      <div class="cover-wrap">
+        <!-- 滿滿 Q 版動物大頭貼拱弧封面 -->
+        <div class="cover-hero-band">
+          <button type="button" class="cover-head ch-1" data-animal="animal_10" aria-label="柴犬">
+            <img src="./assets/animals/animal_10.png" alt="柴犬" draggable="false" />
+          </button>
+          <button type="button" class="cover-head ch-2" data-animal="animal_21" aria-label="小老虎">
+            <img src="./assets/animals/animal_21.png" alt="小老虎" draggable="false" />
+          </button>
+          <button type="button" class="cover-head ch-center" data-animal="animal_29" aria-label="小獨角獸">
+            <span class="cover-crown" aria-hidden="true">👑</span>
+            <img src="./assets/animals/animal_29.png" alt="小獨角獸" draggable="false" />
+          </button>
+          <button type="button" class="cover-head ch-4" data-animal="animal_06" aria-label="兔子">
+            <img src="./assets/animals/animal_06.png" alt="兔子" draggable="false" />
+          </button>
+          <button type="button" class="cover-head ch-5" data-animal="animal_01" aria-label="橘貓">
+            <img src="./assets/animals/animal_01.png" alt="橘貓" draggable="false" />
+          </button>
         </div>
 
-        <div class="best-stats-row best-stats-3">
-          <div class="stat-box">
-            <span class="stat-label">最高分</span>
-            <span id="title-best-score" class="stat-val">0</span>
+        <div class="modal-card title-card cover-card">
+          <!-- 卡片兩側探頭萌寵大頭貼 -->
+          <button type="button" class="cover-sticker cs-tl" data-animal="animal_04" aria-label="小鴨">
+            <img src="./assets/animals/animal_04.png" alt="小鴨" draggable="false" />
+          </button>
+          <button type="button" class="cover-sticker cs-tr" data-animal="animal_15" aria-label="熊貓">
+            <img src="./assets/animals/animal_15.png" alt="熊貓" draggable="false" />
+          </button>
+
+          <h1 class="game-title cover-logo">
+            <span class="title-main">萌寵連連看</span>
+            <span class="cover-ribbon">100 關冒險 · 30 種超萌夥伴</span>
+          </h1>
+
+          <div id="challenge-banner" class="challenge-banner hidden">
+            🏆 好友挑戰！目標分數 <span id="challenge-target-text">0</span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">最高關</span>
-            <span id="title-best-level" class="stat-val">1</span>
+
+          <div class="best-stats-row best-stats-3 cover-stats">
+            <div class="stat-box">
+              <span class="stat-label">最高分</span>
+              <span id="title-best-score" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">關卡進度</span>
+              <span id="title-best-level" class="stat-val">1</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">星幣</span>
+              <span id="title-star-coins" class="stat-val">⭐0</span>
+            </div>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">星幣</span>
-            <span id="title-star-coins" class="stat-val">⭐0</span>
+
+          <!-- 4 種專屬動物大頭照模式選擇卡片 -->
+          <div class="mode-switch cover-mode-grid" role="radiogroup" aria-label="選擇遊戲模式">
+            <button type="button" class="mode-btn cover-mode-card cm-timed active" data-mode="timed" id="mode-timed">
+              <span class="cm-check" aria-hidden="true">✓</span>
+              <span class="cm-avatar"><img src="./assets/animals/animal_02.png" alt="小獅子" draggable="false" /></span>
+              <span class="cm-info">
+                <span class="mode-name">闖關模式</span>
+                <span class="mode-desc">100關劇情・魔王</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-btn cover-mode-card cm-move" data-mode="move" id="mode-move">
+              <span class="cm-check" aria-hidden="true">✓</span>
+              <span class="cm-avatar"><img src="./assets/animals/animal_13.png" alt="貓頭鷹" draggable="false" /></span>
+              <span class="cm-info">
+                <span class="mode-name">限步益智</span>
+                <span class="mode-desc">不倒數・考規劃</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-btn cover-mode-card cm-daily" data-mode="daily" id="mode-daily">
+              <span class="cm-check" aria-hidden="true">✓</span>
+              <span class="cm-avatar"><img src="./assets/animals/animal_20.png" alt="企鵝" draggable="false" /></span>
+              <span class="cm-info">
+                <span class="mode-name">今日挑戰</span>
+                <span id="daily-desc" class="mode-desc">每日同盤</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-btn cover-mode-card cm-zen" data-mode="zen" id="mode-zen">
+              <span class="cm-check" aria-hidden="true">✓</span>
+              <span class="cm-avatar"><img src="./assets/animals/animal_18.png" alt="水豚" draggable="false" /></span>
+              <span class="cm-info">
+                <span class="mode-name">放空模式</span>
+                <span class="mode-desc">無限時・超療癒</span>
+              </span>
+            </button>
           </div>
-        </div>
 
-        <div class="mode-switch mode-switch-2x2" role="radiogroup" aria-label="選擇遊戲模式">
-          <button type="button" class="mode-btn active" data-mode="timed" id="mode-timed">
-            <span class="mode-emoji">⏱️</span>
-            <span class="mode-name">闖關模式</span>
-            <span class="mode-desc">祝福・魔王</span>
+          <button id="btn-start" class="primary-cta cover-cta" type="button">
+            <span id="btn-start-label">開始闖關冒險</span>
+            <span class="cta-sparkle">✨</span>
           </button>
-          <button type="button" class="mode-btn" data-mode="move" id="mode-move">
-            <span class="mode-emoji">👣</span>
-            <span class="mode-name">限步益智</span>
-            <span class="mode-desc">考驗規劃</span>
-          </button>
-          <button type="button" class="mode-btn" data-mode="daily" id="mode-daily">
-            <span class="mode-emoji">📅</span>
-            <span class="mode-name">今日挑戰</span>
-            <span id="daily-desc" class="mode-desc">每日同盤</span>
-          </button>
-          <button type="button" class="mode-btn" data-mode="zen" id="mode-zen">
-            <span class="mode-emoji">🌿</span>
-            <span class="mode-name">放空模式</span>
-            <span class="mode-desc">無限時間</span>
-          </button>
-        </div>
 
-        <button id="btn-start" class="primary-cta" type="button">
-          <span>開始遊戲</span>
-          <span class="cta-sparkle">✨</span>
-        </button>
-
-        <div class="quick-audio-row">
-          <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
-          <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗂 選關</button>
-          <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>
-          <button id="btn-open-shop" class="mini-pill-btn shop-pill" type="button">🛍️ 商店</button>
-          <button id="title-toggle-bgm" class="mini-pill-btn" type="button" title="背景音樂開關">🔇</button>
-          <button id="title-toggle-sfx" class="mini-pill-btn" type="button" title="音效開關">🔔</button>
+          <div class="quick-audio-row">
+            <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
+            <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗂 選關</button>
+            <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>
+            <button id="btn-open-shop" class="mini-pill-btn shop-pill" type="button">🛍️ 商店</button>
+            <button id="title-toggle-bgm" class="mini-pill-btn" type="button" title="背景音樂開關">🔇</button>
+            <button id="title-toggle-sfx" class="mini-pill-btn" type="button" title="音效開關">🔔</button>
+          </div>
         </div>
       </div>
     </section>

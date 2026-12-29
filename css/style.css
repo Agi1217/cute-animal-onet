@@ -3359,3 +3359,326 @@ button:focus-visible {
     display: none;
   }
 }
+
+/* ==========================================================================
+   超可愛動物大頭貼封面首頁 & 4 模式特色動物卡片
+   ========================================================================== */
+.cover-screen {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 224, 240, 0.92) 0%, transparent 45%),
+    radial-gradient(circle at 82% 20%, rgba(202, 240, 255, 0.92) 0%, transparent 46%),
+    radial-gradient(circle at 50% 82%, rgba(220, 250, 200, 0.85) 0%, transparent 50%),
+    linear-gradient(180deg, #ffe6f3 0%, #eaf8ff 52%, #fff6df 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: max(10px, 2.2dvh) 12px 0;
+  align-items: flex-start;
+}
+
+.cover-bg-sparkle {
+  position: absolute;
+  pointer-events: none;
+  font-size: 18px;
+  z-index: 1;
+  animation: coverTwinkle 2.8s ease-in-out infinite alternate;
+}
+.cover-bg-sparkle.s1 { top: 4%; left: 7%; animation-delay: 0s; }
+.cover-bg-sparkle.s2 { top: 6%; right: 8%; animation-delay: -0.9s; }
+.cover-bg-sparkle.s3 { top: 24%; left: 4%; font-size: 15px; animation-delay: -1.6s; }
+.cover-bg-sparkle.s4 { top: 26%; right: 4%; font-size: 16px; animation-delay: -0.4s; }
+
+@keyframes coverTwinkle {
+  from { transform: scale(0.82) rotate(-10deg); opacity: 0.6; }
+  to { transform: scale(1.18) rotate(12deg); opacity: 1; }
+}
+
+.cover-wrap {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 364px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 頂部 5 隻動物大頭貼微笑拱弧 */
+.cover-hero-band {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: -22px;
+  padding: 6px 4px 0;
+}
+
+.cover-head {
+  position: relative;
+  border-radius: 50%;
+  background: #fff;
+  border: 3.5px solid #fff;
+  box-shadow:
+    0 5px 0 rgba(232, 188, 206, 0.58),
+    0 9px 18px rgba(120, 74, 96, 0.22);
+  padding: 4px;
+  margin: 0 -7px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: coverHeadBob 2.8s ease-in-out infinite;
+}
+
+.cover-head img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.cover-head.ch-1 { width: 58px; height: 58px; transform: rotate(-12deg) translateY(8px); background: #ffefd4; animation-delay: 0s; z-index: 1; }
+.cover-head.ch-2 { width: 66px; height: 66px; transform: rotate(-6deg) translateY(-2px); background: #ffe5c2; animation-delay: -0.5s; z-index: 2; }
+.cover-head.ch-center {
+  width: 86px;
+  height: 86px;
+  padding: 6px;
+  transform: translateY(-10px);
+  background: linear-gradient(145deg, #fff6ff 0%, #ffe6f6 55%, #fff6cc 100%);
+  border: 4px solid #fff;
+  box-shadow:
+    0 6px 0 #f2b4d4,
+    0 12px 24px rgba(190, 90, 150, 0.32),
+    0 0 0 3px rgba(255, 224, 114, 0.72);
+  animation-delay: -1.1s;
+  z-index: 4;
+}
+.cover-head.ch-4 { width: 66px; height: 66px; transform: rotate(6deg) translateY(-2px); background: #ffe7f1; animation-delay: -1.7s; z-index: 2; }
+.cover-head.ch-5 { width: 58px; height: 58px; transform: rotate(12deg) translateY(8px); background: #fff0d6; animation-delay: -2.2s; z-index: 1; }
+
+.cover-head.hop {
+  animation: coverHeadHop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+@keyframes coverHeadBob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+@keyframes coverHeadHop {
+  0%, 100% { translate: 0 0; scale: 1; }
+  45% { translate: 0 -18px; scale: 1.18; }
+}
+
+.cover-crown {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  font-size: 24px;
+  filter: drop-shadow(0 2px 3px rgba(160, 100, 10, 0.32));
+  pointer-events: none;
+}
+
+/* 封面主卡片 */
+.cover-card {
+  position: relative;
+  max-width: 360px;
+  padding: 28px 14px 13px;
+  border-radius: 28px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 3.5px solid #fff;
+  box-shadow:
+    0 9px 0 rgba(232, 198, 206, 0.62),
+    0 18px 36px rgba(110, 78, 102, 0.24);
+  gap: 9px;
+}
+
+/* 卡片左右上角探頭貼紙 */
+.cover-sticker {
+  position: absolute;
+  top: -14px;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid #fff;
+  box-shadow: 0 4px 10px rgba(95, 70, 50, 0.22);
+  cursor: pointer;
+  z-index: 6;
+}
+.cover-sticker img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.cs-tl { left: 10px; transform: rotate(-14deg); background: #fff6c2; }
+.cs-tr { right: 10px; transform: rotate(14deg); background: #e8f5ee; }
+.cover-sticker.hop {
+  animation: coverHeadHop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cover-logo {
+  gap: 4px;
+  align-items: center;
+}
+
+.cover-logo .title-main {
+  font-size: 30px;
+  line-height: 1.05;
+  color: #eb4780;
+  -webkit-text-stroke: 2px #fff;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #ffc7dc,
+    0 6px 14px rgba(214, 62, 114, 0.26);
+}
+
+.cover-ribbon {
+  display: inline-block;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe399 0%, #ffc4df 50%, #c8f0ff 100%);
+  color: #6b3648;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(130, 90, 110, 0.14);
+}
+
+.cover-stats .stat-box {
+  padding: 5px 6px;
+  border-radius: 13px;
+}
+
+/* 4 張專屬動物大頭照模式選擇卡片 */
+.cover-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cover-mode-card {
+  position: relative;
+  padding: 7px 7px;
+  border-radius: 18px;
+  border: 2.5px solid #fff;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.cm-timed { background: linear-gradient(155deg, #fff7e6 0%, #ffe0ec 100%); box-shadow: 0 4px 0 #ebb0c2; }
+.cm-move  { background: linear-gradient(155deg, #edfff6 0%, #c9f7e3 100%); box-shadow: 0 4px 0 #7fd1b0; }
+.cm-daily { background: linear-gradient(155deg, #eefaff 0%, #cdeeff 100%); box-shadow: 0 4px 0 #82c8eb; }
+.cm-zen   { background: linear-gradient(155deg, #f6f2ff 0%, #e5dcff 100%); box-shadow: 0 4px 0 #b8a3eb; }
+
+.cover-mode-card.active {
+  border: 3px solid #0284c7;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 4px 0 #0284c7,
+    0 0 0 3px rgba(56, 189, 248, 0.42),
+    0 8px 16px rgba(2, 132, 199, 0.22);
+}
+
+.cm-check {
+  display: none;
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #0284c7;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  border: 2px solid #fff;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(2, 132, 199, 0.35);
+}
+
+.cover-mode-card.active .cm-check {
+  display: grid;
+}
+
+.cm-avatar {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #fff;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(90, 60, 46, 0.14);
+}
+
+.cm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.cm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cover-mode-card .mode-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.cover-mode-card .mode-desc {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.15;
+}
+
+.cover-cta {
+  min-height: 48px;
+  font-size: 17px;
+  margin-top: 1px;
+}
+
+/* 360x640 超小螢幕精緻縮放，保證封面＋牧場完整一屏無捲軸 */
+@media (max-height: 680px) {
+  .cover-screen {
+    padding-top: 6px;
+  }
+  .cover-hero-band {
+    margin-bottom: -16px;
+    padding-top: 4px;
+  }
+  .cover-head.ch-1,
+  .cover-head.ch-5 { width: 46px; height: 46px; }
+  .cover-head.ch-2,
+  .cover-head.ch-4 { width: 54px; height: 54px; }
+  .cover-head.ch-center { width: 68px; height: 68px; }
+  .cover-crown { top: -15px; font-size: 19px; }
+  .cover-card { padding: 20px 11px 10px; gap: 7px; }
+  .cover-sticker { width: 34px; height: 34px; top: -10px; }
+  .cover-logo .title-main { font-size: 25px; }
+  .cover-ribbon { font-size: 10px; }
+  .cm-avatar { flex: 0 0 34px; width: 34px; height: 34px; }
+  .cover-mode-card { padding: 5px 6px; gap: 5px; }
+  .cover-mode-card .mode-name { font-size: 12px; }
+  .cover-mode-card .mode-desc { font-size: 9px; }
+  .cover-cta { min-height: 42px; font-size: 15.5px; }
+}
