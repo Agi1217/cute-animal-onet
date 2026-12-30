@@ -446,13 +446,17 @@ class CuteOnetGame {
     };
     const mode = localStorage.getItem(STORAGE_KEYS.gameMode);
     const validModes = ["timed", "move", "daily", "zen"];
+    const resolvedMode = validModes.includes(mode) ? mode : "timed";
+    if (!validModes.includes(mode)) {
+      this.savePref(STORAGE_KEYS.gameMode, "timed");
+    }
     return {
       bestScore: readInt(STORAGE_KEYS.bestScore, 0),
       bestLevel: Math.max(1, readInt(STORAGE_KEYS.bestLevel, 1)),
       bgmMuted: readBool(STORAGE_KEYS.bgmMuted, true), // BGM 預設關閉，首次不突兀自動播音樂
       sfxMuted: readBool(STORAGE_KEYS.sfxMuted, false),
       bgmStyle: readInt(STORAGE_KEYS.bgmStyle, 0) % BGM_STYLES.length,
-      gameMode: validModes.includes(mode) ? mode : "timed",
+      gameMode: resolvedMode,
     };
   }
 
@@ -1499,8 +1503,12 @@ class CuteOnetGame {
     this.audio.playSelect();
     this.savePref(STORAGE_KEYS.tutorialDone, "true");
     this.exitTutorialMode();
-    this.showToast("已略過教學，隨時可從首頁「🎓 教學」重玩喔！");
-    this.startNewGame(true);
+    this.challengeInfo = null;
+    this.prefs.gameMode = "timed";
+    this.savePref(STORAGE_KEYS.gameMode, "timed");
+    this.syncPrefsUI();
+    this.startAtLevel(1);
+    this.showToast("已略過教學進入 1-1！（僅含🎁；💣⏳🔀 1-4 起、🌟 1-8 起登場）");
   }
 
   getCurrentTutorialStep() {
@@ -1588,10 +1596,15 @@ class CuteOnetGame {
       this.audio.playClear();
       this.effects.spawnConfettiBurst();
       this.savePref(STORAGE_KEYS.tutorialDone, "true");
-      this.showToast("🎓 恭喜完成全部教學！準備開始第 1 關正式冒險！");
+      this.showToast("🎓 教學完成！即將進入 1-1 暖身關！");
       this.scheduleTask(() => {
         this.exitTutorialMode();
-        this.startNewGame(true);
+        this.challengeInfo = null;
+        this.prefs.gameMode = "timed";
+        this.savePref(STORAGE_KEYS.gameMode, "timed");
+        this.syncPrefsUI();
+        this.startAtLevel(1);
+        this.showToast("🎓 1-1 暖身關僅含🎁；💣⏳🔀 1-4 起、🌟 1-8 起登場！底部 4 道具全程常駐");
       }, 1150);
     }
   }
@@ -1738,6 +1751,7 @@ class CuteOnetGame {
     const coinsEarned = stars + (isBonus ? 3 : 0) + (isBoss ? 10 : 0);
     this.addStarCoins(coinsEarned);
 
+    let prevStars = 0;
     if (isDaily) {
       const clearSec = Math.max(1, Math.round(this.elapsedDailySec));
       const { dateKey } = getTodaySeedInfo();
@@ -1746,7 +1760,7 @@ class CuteOnetGame {
         this.saveJson(STORAGE_KEYS.dailyRecord, this.dailyRecord);
       }
     } else if (!isChallenge) {
-      const prevStars = this.levelStars[String(this.level)] || 0;
+      prevStars = this.levelStars[String(this.level)] || 0;
       if (stars > prevStars) {
         this.levelStars[String(this.level)] = stars;
         this.saveJson(STORAGE_KEYS.levelStars, this.levelStars);
@@ -1781,7 +1795,9 @@ class CuteOnetGame {
       ? `你的分數 ${this.score.toLocaleString()} / 目標 ${this.challengeInfo.target.toLocaleString()}`
       : isDaily
         ? `完成耗時 ${Math.round(this.elapsedDailySec)} 秒`
-        : `第 ${formatStageCode(this.level)} 關 完成`;
+        : prevStars > stars
+          ? `第 ${formatStageCode(this.level)} 關 完成（本次 ${stars}★ · 地圖最高 ${prevStars}★）`
+          : `第 ${formatStageCode(this.level)} 關 完成`;
     this.dom.clearScore.textContent = this.levelScore.toLocaleString();
     this.dom.clearBonus.textContent =
       mode === "zen" ? "放空模式" : mode === "move" ? `剩${this.movesLeft}步 +${extraBonus}` : `+${extraBonus.toLocaleString()}`;
@@ -3373,7 +3389,7 @@ class CuteOnetGame {
       cat_purr: "#f472b6",
     };
     this.effects.spawnHeroSkillBurst(hero.emoji, skillColors[hero.skillId] || "#ffd154");
-    this.showToast(`${hero.emoji} 發動「${hero.name}」：${hero.desc}！`);
+    this.showToast(`${hero.emoji} 發動「${hero.name}」：${hero.desc}！（進度已歸零 0/${SCORE_CONFIG.heroPairsRequired}）`);
     const { rows, cols } = this.levelConfig;
 
     if (hero.skillId === "whale_wave") {
@@ -3655,8 +3671,11 @@ class CuteOnetGame {
           ? String(this.level)
           : formatStageCode(this.level);
 
-    this.dom.scoreValue.textContent = this.score.toLocaleString();
-    this.dom.gravityChip.textContent = GRAVITY_LABELS[this.levelConfig.gravity] || "靜態";
+    const isTutorial = Boolean(this.levelConfig.isTutorial);
+    this.dom.scoreValue.textContent = isTutorial ? "—" : this.score.toLocaleString();
+    this.dom.gravityChip.textContent = isTutorial
+      ? "引導練習"
+      : GRAVITY_LABELS[this.levelConfig.gravity] || "靜態";
     const th = getStarThresholds(this.levelConfig, this.getEffectiveMode());
     this.dom.starThresholdChip.textContent = th.shortText;
 
@@ -3690,7 +3709,7 @@ class CuteOnetGame {
     this.dom.feverFill.style.width = `${this.feverLeftMs > 0 ? 100 : this.feverCharge}%`;
     this.dom.feverTrack.classList.toggle("full", this.feverLeftMs > 0);
 
-    if (this.combo >= 2) {
+    if (!isTutorial && this.combo >= 2) {
       this.dom.comboValue.textContent = `x${this.combo}`;
       this.dom.comboBadge.classList.remove("hidden");
       if (popCombo) {
@@ -3789,20 +3808,30 @@ class CuteOnetGame {
   }
 
   updatePowerupUI() {
-    const noTimer = this.getEffectiveMode() === "zen" || this.getEffectiveMode() === "move";
-    this.dom.btnFreeze.classList.toggle("hidden", noTimer);
-    this.dom.bottomDock.classList.toggle("no-freeze", noTimer);
+    const noTimer =
+      this.getEffectiveMode() === "zen" ||
+      this.getEffectiveMode() === "move" ||
+      Boolean(this.levelConfig?.isTutorial);
+    // 底部 4 大道具列全程維持 4 格一致，不隱藏、不縮減、不跳版面
+    this.dom.btnFreeze.classList.remove("hidden");
+    this.dom.bottomDock.classList.remove("no-freeze");
 
     const map = [
-      { btn: this.dom.btnHint, badge: this.dom.badgeHint, count: this.powerups.hint },
-      { btn: this.dom.btnShuffle, badge: this.dom.badgeShuffle, count: this.powerups.shuffle },
-      { btn: this.dom.btnWand, badge: this.dom.badgeWand, count: this.powerups.wand },
-      { btn: this.dom.btnFreeze, badge: this.dom.badgeFreeze, count: this.powerups.freeze },
+      { btn: this.dom.btnHint, badge: this.dom.badgeHint, count: this.powerups.hint, disabledOverride: false },
+      { btn: this.dom.btnShuffle, badge: this.dom.badgeShuffle, count: this.powerups.shuffle, disabledOverride: false },
+      { btn: this.dom.btnWand, badge: this.dom.badgeWand, count: this.powerups.wand, disabledOverride: false },
+      { btn: this.dom.btnFreeze, badge: this.dom.badgeFreeze, count: this.powerups.freeze, disabledOverride: noTimer },
     ];
     for (const item of map) {
-      item.badge.textContent = String(item.count);
-      item.badge.classList.toggle("zero", item.count <= 0);
-      item.btn.disabled = item.count <= 0;
+      if (item.disabledOverride) {
+        item.badge.textContent = "—";
+        item.badge.classList.add("zero");
+        item.btn.disabled = true;
+      } else {
+        item.badge.textContent = String(item.count);
+        item.badge.classList.toggle("zero", item.count <= 0);
+        item.btn.disabled = item.count <= 0;
+      }
     }
   }
 

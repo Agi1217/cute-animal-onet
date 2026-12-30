@@ -252,7 +252,11 @@ export function renderWorldMap(canvasEl, levelStars, bestLevel, callbacks) {
           : "";
 
     const starRow = isCleared
-      ? `<span class="wmap-stars">${"⭐".repeat(stars || 1)}${"☆".repeat(Math.max(0, 3 - (stars || 1)))}</span>`
+      ? `<span class="wmap-stars">${
+          stars > 0
+            ? `${"⭐".repeat(stars)}${"☆".repeat(Math.max(0, 3 - stars))}`
+            : "已通關"
+        }</span>`
       : isCurrent
         ? `<span class="wmap-hero-marker"><img src="./assets/animals/animal_10.png" alt="主角" draggable="false" /></span>`
         : "";

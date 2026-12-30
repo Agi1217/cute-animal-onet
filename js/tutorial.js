@@ -160,7 +160,7 @@ export function buildTutorialLevel2() {
       guideEmoji: "🐱",
       guideName: "橘貓助教",
       badge: "教學 2/2 · 步驟 1/5",
-      text: "歡迎來到道具教室！先點【💣 小炸彈】，周圍 8 格萌寵會全部炸掉喔！",
+      text: "歡迎來到道具教室！先點【💣 小炸彈】，會炸掉周圍 8 格萌寵（每隻 +60 分，計分但不算連擊 combo）喔！",
     },
     {
       id: "prop_hourglass",

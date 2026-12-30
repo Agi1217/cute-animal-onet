@@ -173,7 +173,7 @@ export const HERO_SKILLS = [
   { type: "animal_14", skillId: "dino_stomp", name: "恐龍踩踏", desc: "震裂全場餅乾", emoji: "🦕" },
   { type: "animal_18", skillId: "capy_onsen", name: "水豚泡湯", desc: "+8 秒並安撫抖動", emoji: "🦫" },
   { type: "animal_10", skillId: "shiba_dig", name: "柴犬挖寶", desc: "挖出 1 個道具", emoji: "🐶" },
-  { type: "animal_01", skillId: "cat_purr", name: "橘貓呼嚕", desc: "Fever 集氣 +45%", emoji: "🐱" },
+  { type: "animal_01", skillId: "cat_purr", name: "招財橘貓呼嚕", desc: "Fever 集氣 +45%", emoji: "🐱" },
 ];
 
 /**
@@ -542,12 +542,21 @@ export function getStarThresholds(cfg, mode) {
       threeSec: 0,
     };
   }
+  if (cfg?.isTutorial) {
+    return {
+      twoLabel: "練習",
+      threeLabel: "練習",
+      shortText: "練習不計星",
+      twoSec: 0,
+      threeSec: 0,
+    };
+  }
   const t2 = Math.ceil((cfg.timeLimit || 90) * 0.2);
   const t3 = Math.ceil((cfg.timeLimit || 90) * 0.4);
   return {
-    twoLabel: `${t2}s`,
-    threeLabel: `${t3}s`,
-    shortText: `★★${t2}s ★★★${t3}s`,
+    twoLabel: `剩${t2}s`,
+    threeLabel: `剩${t3}s`,
+    shortText: `★★剩${t2}s ★★★剩${t3}s`,
     twoSec: t2,
     threeSec: t3,
   };
