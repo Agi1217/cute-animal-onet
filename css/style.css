@@ -3677,22 +3677,24 @@ button:focus-visible {
   margin-left: 2px;
 }
 
-/* 過場對話劇情卡片 */
+/* 過場對話劇情卡片（戲劇化大頭像舞台版） */
 .story-stage-card {
   width: 100%;
-  max-width: 356px;
-  padding: 16px 15px 15px;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #fffdf9 0%, #fff2f7 55%, #fff5e3 100%);
-  border: 3px solid #fff;
+  max-width: 424px;
+  padding: 18px 16px 16px;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 232, 244, 0.92) 55%, rgba(255, 245, 224, 0.96) 100%);
+  border: 4px solid #fff;
   box-shadow:
-    0 10px 0 rgba(226, 186, 200, 0.65),
-    0 20px 44px rgba(72, 60, 96, 0.34);
+    0 12px 0 rgba(226, 186, 200, 0.72),
+    0 0 32px rgba(255, 175, 210, 0.35),
+    0 24px 48px rgba(72, 60, 96, 0.38);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
-  animation: cardPopIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: cardPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .story-top-bar {
@@ -3703,82 +3705,90 @@ button:focus-visible {
 }
 
 .story-chapter-tag {
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid #ffd2e4;
-  font-size: 11px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid #ffd2e4;
+  font-size: 12.5px;
   font-weight: 900;
   color: var(--candy-pink-dark);
 }
 
 .story-skip-btn {
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1.5px solid #e6d6c8;
-  font-size: 11px;
-  font-weight: 800;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px solid #e6d6c8;
+  font-size: 12.5px;
+  font-weight: 900;
   color: var(--ink-soft);
 }
 
 .story-title {
   text-align: center;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 900;
   color: var(--ink);
   margin: -2px 0 2px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
 }
 
 .story-cast {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  padding: 6px 6px 0;
-  min-height: 112px;
+  padding: 12px 2px 2px;
+  min-height: 176px;
 }
 
 .story-actor {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s ease, filter 0.24s ease;
+  gap: 6px;
+  transition: transform 0.28s cubic-bezier(0.22, 1.56, 0.42, 1), opacity 0.24s ease, filter 0.24s ease;
 }
 
 .story-actor.active {
-  transform: scale(1.1) translateY(-6px);
+  transform: scale(1.16) translateY(-10px);
   opacity: 1;
-  filter: drop-shadow(0 6px 10px rgba(255, 130, 170, 0.36));
+  z-index: 3;
+  filter: drop-shadow(0 10px 18px rgba(255, 110, 165, 0.44));
 }
 
 .story-actor.active .story-portrait-wrap {
-  border-color: #ff85b3;
-  box-shadow: 0 0 0 3px rgba(255, 170, 204, 0.55);
-  animation: storyBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-color: #ff6fa8;
+  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #fff0f6 70%, #ffe6b8 100%);
+  box-shadow:
+    0 0 0 5px rgba(255, 165, 205, 0.62),
+    0 0 24px rgba(255, 180, 210, 0.72),
+    0 8px 18px rgba(150, 70, 110, 0.26);
+  animation: storyBounce 0.46s cubic-bezier(0.22, 1.62, 0.42, 1);
 }
 
 @keyframes storyBounce {
-  0% { transform: scale(0.92); }
-  50% { transform: scale(1.12) translateY(-6px); }
-  100% { transform: scale(1) translateY(0); }
+  0% { transform: scale(0.84) rotate(-6deg); }
+  50% { transform: scale(1.16) translateY(-8px) rotate(4deg); }
+  78% { transform: scale(0.97) rotate(-2deg); }
+  100% { transform: scale(1) translateY(0) rotate(0deg); }
 }
 
 .story-actor.dim {
-  transform: scale(0.9);
-  opacity: 0.52;
-  filter: saturate(0.75);
+  transform: scale(0.84) translateY(4px);
+  opacity: 0.48;
+  filter: saturate(0.7);
 }
 
 .story-portrait-wrap {
-  width: 82px;
-  height: 82px;
-  padding: 8px;
+  width: 128px;
+  height: 128px;
+  padding: 10px;
   border-radius: 50%;
   background: #fff;
-  border: 3px solid #f2e2d2;
+  border: 4px solid #f2e2d2;
   display: grid;
   place-items: center;
+  box-shadow: 0 6px 14px rgba(110, 80, 70, 0.16);
 }
 
 .story-portrait-wrap img {
@@ -3788,43 +3798,45 @@ button:focus-visible {
 }
 
 .story-actor-name {
-  font-size: 11.5px;
+  font-size: 13.5px;
   font-weight: 900;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.9);
-  padding: 2px 9px;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 3px 12px;
   border-radius: 999px;
+  border: 1.5px solid #ffd8e6;
 }
 
 .story-bubble {
   position: relative;
-  padding: 16px 14px 10px;
-  border-radius: 20px;
+  padding: 20px 16px 12px;
+  border-radius: 22px;
   background: #ffffff;
-  border: 2.5px solid #ffd2e2;
-  box-shadow: 0 5px 0 #f2c4d6, 0 8px 18px rgba(150, 80, 110, 0.14);
-  min-height: 92px;
+  border: 3px solid #ffc6dc;
+  box-shadow: 0 6px 0 #f2c4d6, 0 10px 22px rgba(150, 80, 110, 0.16);
+  min-height: 112px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .story-speaker-badge {
   position: absolute;
-  top: -12px;
-  left: 14px;
-  padding: 2px 10px;
+  top: -14px;
+  left: 16px;
+  padding: 3px 13px;
   border-radius: 999px;
   background: linear-gradient(90deg, #ff7fa8, #ffaa6b);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 900;
-  box-shadow: 0 2px 5px rgba(214, 80, 120, 0.3);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 8px rgba(214, 80, 120, 0.34);
 }
 
 .story-text {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.55;
   color: var(--ink);
@@ -3835,7 +3847,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--ink-soft);
 }
@@ -3851,16 +3863,20 @@ button:focus-visible {
 }
 
 @media (max-height: 700px) {
+  .story-stage-card { padding: 14px 12px 12px; gap: 8px; }
+  .story-title { font-size: 19px; }
   .story-portrait-wrap {
-    width: 68px;
-    height: 68px;
-    padding: 6px;
+    width: 98px;
+    height: 98px;
+    padding: 8px;
   }
   .story-cast {
-    min-height: 92px;
+    min-height: 136px;
+    padding-top: 8px;
   }
+  .story-bubble { min-height: 96px; padding: 18px 13px 10px; }
   .story-text {
-    font-size: 13.5px;
+    font-size: 15.5px;
   }
 }
 
