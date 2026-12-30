@@ -231,7 +231,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       rows: 8,
       animalTypes: 14,
       gravity: "down",
-      timeLimit: 105 + extraTime,
+      timeLimit: 180 + extraTime,
       moveLimit: 0,
       wildcardPairs: 1,
       bonusCount: 3,
@@ -260,7 +260,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       rows: 8,
       animalTypes: 16,
       gravity: "down",
-      timeLimit: 110 + extraTime,
+      timeLimit: 180 + extraTime,
       moveLimit: 0,
       wildcardPairs: 1 + extraWildcardPairs,
       bonusCount: 3 + extraBonus,
@@ -297,7 +297,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
         ? ANIMALS.length
         : Math.min(ANIMALS.length, 12 + Math.floor((safeLevel - 9) / 4)),
       gravity: isFinal ? "center" : "down",
-      timeLimit: (isFinal ? 140 : 115) + extraTime,
+      timeLimit: (isFinal ? 260 : 190) + extraTime,
       moveLimit: isFinal ? 52 : 34,
       wildcardPairs: (isFinal ? 3 : 2) + extraWildcardPairs,
       bonusCount: (isFinal ? 5 : 4) + extraBonus,
@@ -322,7 +322,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       rows: 6,
       animalTypes: 5,
       gravity: "down",
-      timeLimit: 32 + Math.min(12, Math.floor(extraTime / 2)),
+      timeLimit: 60 + Math.min(20, Math.floor(extraTime / 2)),
       moveLimit: 22,
       wildcardPairs: 2 + extraWildcardPairs,
       bonusCount: 4 + extraBonus,
@@ -346,7 +346,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     return {
       level: safeLevel,
       cols: 6, rows: 6, animalTypes: 5, gravity: "static",
-      timeLimit: 120 + extraTime,
+      timeLimit: 180 + extraTime,
       moveLimit: withMoveLimit(6, 6, 0),
       wildcardPairs: extraWildcardPairs, // 預設 0；LV1 僅放一種特殊牌（🎁 驚喜禮物盒）
       bonusCount: 2 + extraBonus, feverCount: 0,
@@ -360,7 +360,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     return {
       level: safeLevel,
       cols: 6, rows: 6, animalTypes: 6, gravity: "down",
-      timeLimit: 110 + extraTime,
+      timeLimit: 170 + extraTime,
       moveLimit: withMoveLimit(6, 6, 0),
       wildcardPairs: extraWildcardPairs, // LV2 導入第 2 種特殊牌：×2 雙倍連擊卡
       bonusCount: 2 + extraBonus, feverCount: 2,
@@ -374,7 +374,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     return {
       level: safeLevel,
       cols: 6, rows: 8, animalTypes: 7, gravity: "up",
-      timeLimit: 115 + extraTime,
+      timeLimit: 185 + extraTime,
       moveLimit: withMoveLimit(8, 6, 0),
       wildcardPairs: 1 + extraWildcardPairs, // LV3 導入第 3 種特殊牌：🌈 萬能彩虹星卡
       bonusCount: 2 + extraBonus, feverCount: 2,
@@ -392,7 +392,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       level: safeLevel,
       cols: 7, rows: 10, animalTypes: typesByLv[safeLevel] || 9,
       gravity: gravities[(safeLevel - 4) % gravities.length],
-      timeLimit: Math.max(102, 118 - (safeLevel - 4) * 5) + extraTime,
+      timeLimit: Math.max(190, 210 - (safeLevel - 4) * 6) + extraTime,
       moveLimit: withMoveLimit(10, 7, stonePairs),
       wildcardPairs: 1 + extraWildcardPairs,
       bonusCount: 3 + extraBonus, feverCount: 3,
@@ -406,7 +406,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
 
   const endlessGravities = ["down", "up", "left", "right", "center"];
   const endlessOffset = safeLevel - 7;
-  const timeReduction = Math.min(34, endlessOffset * 2);
+  const timeReduction = Math.min(40, endlessOffset * 1);
   const stonePairs = endlessOffset % 2 === 0 ? 1 : 2;
   // 隨關卡平滑增加動物種類：LV7=10 → LV8=11 → LV9=12 → LV21=15 → LV41=20 → LV61=25 → LV81~100=30
   const animalTypes =
@@ -418,7 +418,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     level: safeLevel,
     cols: 8, rows: 10, animalTypes,
     gravity: endlessGravities[endlessOffset % endlessGravities.length],
-    timeLimit: Math.max(92, 126 - timeReduction) + extraTime,
+    timeLimit: Math.max(180, 220 - timeReduction) + extraTime,
     moveLimit: withMoveLimit(10, 8, stonePairs),
     wildcardPairs: 2 + extraWildcardPairs,
     bonusCount: 4 + extraBonus, feverCount: 3,
