@@ -19,6 +19,8 @@ export class EffectsEngine {
     this.particles = [];
     this.rings = [];
     this.feverSparkles = [];
+    this.flyingTokens = [];
+    this.blockedHints = [];
     this.feverActive = false;
 
     this.rafId = null;
@@ -56,6 +58,8 @@ export class EffectsEngine {
     this.particles = [];
     this.rings = [];
     this.feverSparkles = [];
+    this.flyingTokens = [];
+    this.blockedHints = [];
     this.ctx.clearRect(0, 0, this.width, this.height);
   }
 
@@ -276,6 +280,30 @@ export class EffectsEngine {
   spawnFeverBurstWave() {
     this.spawnHeroSkillBurst("⚡", "#ffbe3b");
     this.spawnConfettiBurst();
+  }
+
+  // 收集／解救目標飛向 HUD 的發光拋物線粒子球
+  spawnFlyingGoalToken(fromX, fromY, toX, toY, color = "#fde047", symbol = "⭐") {
+    this.flyingTokens.push({
+      fromX,
+      fromY,
+      toX,
+      toY,
+      ctrlX: (fromX + toX) / 2 + (Math.random() - 0.5) * 68,
+      ctrlY: Math.min(fromY, toY) - 48,
+      color,
+      symbol,
+      life: 0,
+      maxLife: 0.48,
+    });
+    this.ensureLoop();
+  }
+
+  // 配對失敗柔和粉紅虛線 X 提示（一眼看懂為何連不上）
+  spawnBlockedHint(pA, pB) {
+    if (!pA || !pB) return;
+    this.blockedHints.push({ pA, pB, life: 0, maxLife: 0.36 });
+    this.ensureLoop();
   }
 
   // 小炸彈爆破：火焰衝擊波 + 周圍爆散火花 + 補位閃電弧
@@ -526,6 +554,8 @@ export class EffectsEngine {
         this.particles.length > 0 ||
         this.rings.length > 0 ||
         this.feverSparkles.length > 0 ||
+        this.flyingTokens.length > 0 ||
+        this.blockedHints.length > 0 ||
         this.feverActive;
 
       if (hasWork) {
@@ -601,6 +631,20 @@ export class EffectsEngine {
         this.feverSparkles.splice(i, 1);
       }
     }
+
+    for (let i = this.flyingTokens.length - 1; i >= 0; i--) {
+      this.flyingTokens[i].life += dt;
+      if (this.flyingTokens[i].life >= this.flyingTokens[i].maxLife) {
+        this.flyingTokens.splice(i, 1);
+      }
+    }
+
+    for (let i = this.blockedHints.length - 1; i >= 0; i--) {
+      this.blockedHints[i].life += dt;
+      if (this.blockedHints[i].life >= this.blockedHints[i].maxLife) {
+        this.blockedHints.splice(i, 1);
+      }
+    }
   }
 
   draw() {
@@ -616,6 +660,57 @@ export class EffectsEngine {
       ctx.fillStyle = s.color;
       this.drawStar(ctx, s.x, s.y, 4, s.size, s.size * 0.42);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // 1b. 配對失敗柔和粉紅虛線 X 提示
+    for (const bh of this.blockedHints) {
+      const t = bh.life / bh.maxLife;
+      const alpha = Math.max(0, 1 - t);
+      const mx = (bh.pA.x + bh.pB.x) / 2;
+      const my = (bh.pA.y + bh.pB.y) / 2;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 3.5;
+      if (ctx.setLineDash) ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(bh.pA.x, bh.pA.y);
+      ctx.lineTo(bh.pB.x, bh.pB.y);
+      ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+      ctx.fillStyle = "#fff1f2";
+      ctx.beginPath();
+      ctx.arc(mx, my, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e11d48";
+      ctx.font = "900 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("✕", mx, my + 1);
+      ctx.restore();
+    }
+
+    // 1c. 飛向 HUD 目標欄的收集粒子
+    for (const ft of this.flyingTokens) {
+      const t = Math.min(1, ft.life / ft.maxLife);
+      const e = this.easeOutCubic(t);
+      const u = 1 - e;
+      const x = u * u * ft.fromX + 2 * u * e * ft.ctrlX + e * e * ft.toX;
+      const y = u * u * ft.fromY + 2 * u * e * ft.ctrlY + e * e * ft.toY;
+      ctx.save();
+      ctx.globalAlpha = 1 - t * 0.15;
+      ctx.shadowColor = ft.color;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, 14 * (1 - t * 0.25), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = `${Math.round(18 * (1 - t * 0.15))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ft.symbol, x, y + 1);
       ctx.restore();
     }
 

@@ -506,15 +506,24 @@ export function unlockAdjacentBubbles(paddedGrid, clearedPositions) {
  * 沿單一區段重力壓縮（自動把固定石頭路障視為分段錨點！）
  */
 export function applyGravity(paddedGrid, mode, rows, cols) {
-  if (mode === "static") return new Set();
-
   const movedIds = new Set();
+  const flipMoves = new Map();
+  movedIds.flipMoves = flipMoves;
+  if (mode === "static") return movedIds;
+
   const moveTile = (r1, c1, r2, c2) => {
     const tile = paddedGrid[r1][c1];
     if (!tile || tile.isObstacle || (r1 === r2 && c1 === c2)) return;
     paddedGrid[r2][c2] = tile;
     paddedGrid[r1][c1] = null;
     movedIds.add(tile.id);
+    const prev = flipMoves.get(tile.id);
+    flipMoves.set(tile.id, {
+      fromR: prev ? prev.fromR : r1,
+      fromC: prev ? prev.fromC : c1,
+      toR: r2,
+      toC: c2,
+    });
   };
 
   // 以石頭路障分段壓縮線段（1D coordinates）
@@ -584,6 +593,37 @@ export function applyGravity(paddedGrid, mode, rows, cols) {
   }
 
   return movedIds;
+}
+
+/**
+ * 連擊合成道具：在安全空格現場召喚 1 顆免費主動道具（不破壞任何動物成對守恆！）
+ */
+export function spawnComboPropOnBoard(paddedGrid, rows, cols, propType) {
+  if (countRemainingTiles(paddedGrid) <= 6) return null;
+  const empties = [];
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (paddedGrid[r][c] === null) {
+        const isInner = r > 1 && r < rows && c > 1 && c < cols ? 0 : 1;
+        empties.push({ r, c, isInner });
+      }
+    }
+  }
+  if (empties.length === 0) return null;
+  empties.sort((a, b) => a.isInner - b.isInner || Math.random() - 0.5);
+  const pos = empties[0];
+  const tile = {
+    id: nextTileId++,
+    type: propType,
+    isProp: true,
+    special: propType,
+    locked: false,
+    cookieHp: 0,
+    hidden: false,
+    bombSec: 0,
+  };
+  paddedGrid[pos.r][pos.c] = tile;
+  return { r: pos.r, c: pos.c, tile };
 }
 
 /**

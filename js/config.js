@@ -24,7 +24,24 @@ export const STORAGE_KEYS = {
   onboardingDone: "cute_onet_onboard_v1",
   tutorialDone: "cute_onet_tutorial_v1",
   seenGoalTypes: "cute_onet_seen_goals_v1",
+  dailyQuests: "cute_onet_daily_quests_v1",
+  runPerks: "cute_onet_run_perks_v1",
 };
+
+export const DEX_TIER_BONUSES = [
+  { tier: 0, req: 0, label: "未滿10隻", scoreMult: 0, feverBonus: 0 },
+  { tier: 1, req: 10, label: "銅星 +5%分", scoreMult: 0.05, feverBonus: 0 },
+  { tier: 2, req: 30, label: "銀星 +10%分/+2氣", scoreMult: 0.1, feverBonus: 2 },
+  { tier: 3, req: 80, label: "金星 +18%分/+3氣", scoreMult: 0.18, feverBonus: 3 },
+];
+
+export const SHOP_SUPPLIES = [
+  { id: "sup_hint", powerup: "hint", name: "提示放大鏡 ×1", emoji: "🔍", cost: 2, desc: "立刻補充 1 次提示" },
+  { id: "sup_shuffle", powerup: "shuffle", name: "魔法洗牌 ×1", emoji: "🔀", cost: 2, desc: "立刻補充 1 次洗牌" },
+  { id: "sup_freeze", powerup: "freeze", name: "時間冰凍 ×1", emoji: "❄️", cost: 3, desc: "立刻補充 1 次冰凍" },
+  { id: "sup_wand", powerup: "wand", name: "彩虹魔杖 ×1", emoji: "🪄", cost: 4, desc: "立刻補充 1 次魔杖" },
+  { id: "gacha_box", powerup: "gacha", name: "幸運小扭蛋", emoji: "🎰", cost: 5, desc: "隨機開出 2 個道具或星幣驚喜！" },
+];
 
 export const SCORE_CONFIG = {
   baseMatch: 100,

@@ -3094,12 +3094,12 @@ button:focus-visible {
 
 .shop-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .shop-tab {
-  padding: 6px 4px;
+  padding: 6px 2px;
   border-radius: 12px;
   background: #fff;
   border: 2px solid #efe0cf;
@@ -3260,6 +3260,208 @@ button:focus-visible {
   background: rgba(255, 248, 220, 0.92);
   color: #8c5600;
   border: 1px solid #ffd875;
+}
+
+/* 目標萌寵金色呼吸光環（收集／綜合關卡一眼找到！） */
+.tile.is-goal-target {
+  border-color: #f59e0b !important;
+  box-shadow:
+    0 0 0 3px rgba(250, 204, 21, 0.85),
+    0 0 14px rgba(250, 204, 21, 0.65),
+    0 5px 10px rgba(180, 120, 10, 0.24) !important;
+}
+
+.tile.is-goal-target::after {
+  content: "🎯";
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 11px;
+  line-height: 1;
+  background: #fff;
+  border-radius: 999px;
+  padding: 1px 2px;
+  border: 1.5px solid #fbbf24;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.chip-goal.chip-bump {
+  animation: chipPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 每日任務膠囊與紅點 */
+.quest-pill {
+  position: relative;
+  background: linear-gradient(180deg, #fff2fa 0%, #ffd9ee 100%);
+  border-color: #f9a8d4;
+  color: #be185d;
+}
+
+.quest-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #fff;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+}
+
+.quests-card {
+  max-width: 400px;
+  max-height: 86dvh;
+  gap: 10px;
+}
+
+.quests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quest-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #fff;
+  border: 2px solid #f0e2d2;
+  text-align: left;
+}
+
+.quest-row.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.quest-icon {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #fff7eb;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.quest-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quest-name { font-size: 14.5px; font-weight: 900; color: var(--ink); }
+.quest-desc { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+.quest-prog-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: #f1e6da;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.quest-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #ff6fa8);
+  transition: width 0.25s ease;
+}
+
+.quest-claim-btn {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbbf24, #f59e0b);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 900;
+  border: 2px solid #fff;
+  white-space: nowrap;
+}
+
+.quest-claim-btn:disabled {
+  background: #e2d8d0;
+  color: #8c7b71;
+}
+
+.quest-chest-btn {
+  min-height: 46px;
+  font-size: 14.5px;
+}
+
+.quest-chest-btn:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.45);
+}
+
+/* 圖鑑 5 大章節紀念明信片列 */
+.dex-postcards-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.postcard-chip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 900;
+  border: 1.5px solid #e5d8c8;
+  background: #f5f0ea;
+  color: #8c7b71;
+  white-space: nowrap;
+}
+
+.postcard-chip.unlocked {
+  background: linear-gradient(135deg, #fff6d6, #ffe3f1);
+  border-color: #fbbf24;
+  color: #7c3a12;
+  cursor: pointer;
+}
+
+/* 大地圖頂部快速跳區膠囊列 */
+.wmap-jump-bar {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  gap: 5px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1.5px solid #ffe0ec;
+  -webkit-overflow-scrolling: touch;
+  z-index: 4;
+}
+
+.wmap-jump-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid #f0d0e0;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.wmap-jump-chip.current {
+  background: linear-gradient(90deg, #ff99c8, #fbbf24);
+  color: #fff;
+  border-color: #fff;
 }
 
 /* 關卡目標多樣化：HUD 常駐目標膠囊 + 開局大字目標橫幅 */

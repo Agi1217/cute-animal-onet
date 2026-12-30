@@ -130,6 +130,7 @@ export function renderWorldMap(canvasEl, levelStars, bestLevel, callbacks) {
     const z = band.zone;
     const section = document.createElement("div");
     section.className = "wmap-zone-bg";
+    section.dataset.zone = String(z.id);
     section.style.top = `${band.top}px`;
     section.style.height = `${band.height}px`;
     section.style.background = z.bg;

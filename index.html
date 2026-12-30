@@ -299,6 +299,7 @@
 
           <div class="quick-audio-row">
             <button id="btn-open-tutorial" class="mini-pill-btn tut-pill" type="button">🎓 教學</button>
+            <button id="btn-open-quests" class="mini-pill-btn quest-pill" type="button">📋 任務 <span id="quest-dot" class="quest-dot hidden"></span></button>
             <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
             <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗺 地圖</button>
             <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>
@@ -387,6 +388,7 @@
         <p id="clear-next-hint" class="next-level-hint">下一關：第 2 關</p>
         <div class="modal-split-actions">
           <button id="btn-clear-map" class="secondary-cta" type="button">🗺 大地圖</button>
+          <button id="btn-poster-clear" class="secondary-cta" type="button">🖼️ 成就圖</button>
           <button id="btn-share-clear" class="secondary-cta" type="button">📤 挑戰好友</button>
           <button id="btn-next-level" class="primary-cta hidden" type="button">繼續</button>
         </div>
@@ -461,6 +463,8 @@
         </div>
         <button id="btn-map-locate" class="wmap-header-btn locate" type="button" title="回到目前關卡">📍 目前</button>
       </header>
+
+      <div id="wmap-jump-bar" class="wmap-jump-bar" aria-label="快速跳區"></div>
 
       <div id="wmap-scroll" class="wmap-scroll">
         <div id="wmap-canvas" class="wmap-canvas"></div>
@@ -542,6 +546,7 @@
           </div>
         </div>
         <div id="dex-bonds-strip" class="dex-bonds-strip"></div>
+        <div id="dex-postcards-strip" class="dex-postcards-strip"></div>
         <div id="dex-grid" class="dex-grid"></div>
       </div>
     </section>
@@ -558,8 +563,22 @@
           <button type="button" class="shop-tab active" data-tab="ranch">🏡 牧場擺設</button>
           <button type="button" class="shop-tab" data-tab="laser">⚡ 雷射光束</button>
           <button type="button" class="shop-tab" data-tab="tile">🃏 卡牌外框</button>
+          <button type="button" class="shop-tab" data-tab="supply">🎁 補給扭蛋</button>
         </div>
         <div id="shop-list" class="shop-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 每日 3 小任務 + 寶箱 Overlay ============ -->
+    <section id="screen-quests" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card quests-card">
+        <div class="dex-header">
+          <h2 class="modal-title">📋 今日任務</h2>
+          <span id="quests-date-tag" class="shop-coins-badge">今日</span>
+          <button id="btn-close-quests" class="dex-close-btn" type="button" aria-label="關閉任務">✕</button>
+        </div>
+        <div id="quests-list" class="quests-list"></div>
+        <button id="btn-claim-chest" class="primary-cta quest-chest-btn" type="button" disabled>🎁 完成 3 任務開啟每日寶箱 (+5⭐ + 道具)</button>
       </div>
     </section>
 
