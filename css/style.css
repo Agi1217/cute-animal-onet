@@ -858,6 +858,131 @@ button:focus-visible {
 }
 
 /* ==========================================================================
+   萌寵生動微表情系統（微笑彈跳、偷看飄眼、歪頭好奇、害羞、呆萌小生氣、打瞌睡）
+   獨立作用於 .tile-img / .tile-emoji 與 .tile-art::before，絕不干擾 urgent 震動或選取狀態
+   ========================================================================== */
+.tile.expr-live .tile-art::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -3px;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 1px 2px rgba(90, 50, 40, 0.25));
+  animation: moodStickerPop var(--expr-dur, 7s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+
+.tile.expr-happy .tile-art::before   { content: "♪"; color: #ec4899; font-weight: 900; }
+.tile.expr-peek .tile-art::before    { content: "👀"; font-size: 9px; }
+.tile.expr-curious .tile-art::before { content: "✨"; font-size: 9.5px; }
+.tile.expr-shy .tile-art::before     { content: "♥"; color: #fb7185; font-size: 10px; }
+.tile.expr-grumpy .tile-art::before  { content: "💢"; font-size: 9.5px; }
+.tile.expr-sleepy .tile-art::before  { content: "💤"; font-size: 9px; }
+
+@keyframes moodStickerPop {
+  0%, 72%, 100% { opacity: 0; transform: translateY(4px) scale(0.4) rotate(-8deg); }
+  78% { opacity: 0.95; transform: translateY(-2px) scale(1.12) rotate(4deg); }
+  88% { opacity: 0.92; transform: translateY(-5px) scale(1.0) rotate(-3deg); }
+  94% { opacity: 0; transform: translateY(-9px) scale(0.6) rotate(6deg); }
+}
+
+.tile.expr-live .tile-img,
+.tile.expr-live .tile-emoji {
+  transform-origin: center 70%;
+}
+
+/* 1. 開心微笑：輕輕壓扁又元氣彈起來 */
+.tile.expr-happy .tile-img,
+.tile.expr-happy .tile-emoji {
+  animation: exprHappy var(--expr-dur, 6.2s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprHappy {
+  0%, 70%, 100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  76% { translate: 0 2px; scale: 1.07 0.92; rotate: -2deg; }
+  82% { translate: 0 -4px; scale: 0.96 1.06; rotate: 2deg; }
+  89% { translate: 0 -1px; scale: 1.03 0.98; rotate: -1deg; }
+}
+
+/* 2. 眼神飄動偷看：左右輕輕窺探 */
+.tile.expr-peek .tile-img,
+.tile.expr-peek .tile-emoji {
+  animation: exprPeek var(--expr-dur, 7.2s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprPeek {
+  0%, 66%, 100% { translate: 0 0; rotate: 0deg; }
+  73% { translate: -2.2px -0.5px; rotate: -4deg; }
+  81% { translate: 2.2px -0.5px; rotate: 4deg; }
+  88% { translate: -0.8px 0; rotate: -1.5deg; }
+}
+
+/* 3. 歪頭好奇：呆萌輕輕側頭 */
+.tile.expr-curious .tile-img,
+.tile.expr-curious .tile-emoji {
+  animation: exprCurious var(--expr-dur, 7.6s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprCurious {
+  0%, 68%, 100% { rotate: 0deg; scale: 1 1; }
+  76% { rotate: 9deg; scale: 1.03 1.03; }
+  86% { rotate: 7deg; scale: 1.02 1.02; }
+  93% { rotate: -3deg; scale: 1 1; }
+}
+
+/* 4. 害羞臉紅：輕柔小搖擺 + 粉紅光暈 */
+.tile.expr-shy .tile-img,
+.tile.expr-shy .tile-emoji {
+  animation: exprShy var(--expr-dur, 6.8s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprShy {
+  0%, 68%, 100% { rotate: 0deg; filter: drop-shadow(0 1.5px 0.8px rgba(88,56,36,0.24)) drop-shadow(0 4px 4px rgba(88,56,36,0.2)) contrast(1.04) saturate(1.06); }
+  76% { rotate: -5deg; filter: drop-shadow(0 1.5px 0.8px rgba(88,56,36,0.24)) drop-shadow(0 0 6px rgba(251,113,133,0.45)) contrast(1.05) saturate(1.16); }
+  84% { rotate: 5deg; filter: drop-shadow(0 1.5px 0.8px rgba(88,56,36,0.24)) drop-shadow(0 0 6px rgba(251,113,133,0.42)) contrast(1.05) saturate(1.14); }
+  91% { rotate: -2deg; }
+}
+
+/* 5. 呆萌小生氣：氣呼呼快速微抖＋脹紅 */
+.tile.expr-grumpy .tile-img,
+.tile.expr-grumpy .tile-emoji {
+  animation: exprGrumpy var(--expr-dur, 7.8s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprGrumpy {
+  0%, 72%, 100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
+  76% { translate: -1.6px 0; scale: 1.06 0.96; rotate: -3deg; }
+  80% { translate: 1.6px 0; scale: 1.07 0.95; rotate: 3deg; }
+  84% { translate: -1.4px 0; scale: 1.05 0.96; rotate: -2deg; }
+  88% { translate: 1.2px 0; scale: 1.04 0.97; rotate: 2deg; }
+}
+
+/* 6. 慵懶呼吸打瞌睡：慢悠悠呼吸＋微點頭 */
+.tile.expr-sleepy .tile-img,
+.tile.expr-sleepy .tile-emoji {
+  animation: exprSleepy var(--expr-dur, 8.2s) ease-in-out var(--expr-delay, 0s) infinite;
+}
+@keyframes exprSleepy {
+  0%, 60%, 100% { scale: 1 1; translate: 0 0; rotate: 0deg; }
+  74% { scale: 1.03 0.95; translate: 0 1.8px; rotate: 4deg; }
+  86% { scale: 0.99 1.02; translate: 0 -0.8px; rotate: -2deg; }
+}
+
+/* 選中時開心晃晃尾巴/身體 */
+.tile.selected .tile-img,
+.tile.selected .tile-emoji {
+  animation: selectedCuteWiggle 0.55s ease-in-out infinite alternate !important;
+}
+@keyframes selectedCuteWiggle {
+  from { rotate: -5deg; scale: 1.04 1.04; }
+  to { rotate: 5deg; scale: 1.08 1.08; }
+}
+
+/* 剩餘時間 <= 30% 緊急震動時暫停閒置表情，讓緊張感更集中 */
+.board-grid.urgent .tile.expr-live .tile-art::before {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* ==========================================================================
    剩餘時間 <= 30% 緊張震動特效（僅震動卡牌圖案層，不干擾選中/提示/消除）
    ========================================================================== */
 .board-stage.urgent {

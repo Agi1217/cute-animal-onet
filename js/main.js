@@ -1917,6 +1917,16 @@ class CuteOnetGame {
     else if (tile.special === "fever") el.classList.add("special-fever");
 
     if (tile.locked || tile.cookieHp > 0) el.classList.add("locked");
+    else if (tile.type !== WILDCARD_TYPE) {
+      // 為每隻萌寵賦予專屬生動微表情個性（眨眼偷看、微笑彈跳、害羞搖頭、呆萌小生氣、歪頭好奇、打瞌睡）
+      const exprPool = ["expr-happy", "expr-peek", "expr-curious", "expr-shy", "expr-grumpy", "expr-sleepy"];
+      const exprCls = exprPool[tile.id % exprPool.length];
+      el.classList.add("expr-live", exprCls);
+      const dur = 5.4 + ((tile.id * 13) % 38) * 0.1; // 5.4s ~ 9.1s 錯開節奏
+      const delay = -(((tile.id * 7) % 50) * 0.17);
+      el.style.setProperty("--expr-dur", `${dur.toFixed(2)}s`);
+      el.style.setProperty("--expr-delay", `${delay.toFixed(2)}s`);
+    }
     if (this.selectedPos && this.selectedPos.r === r && this.selectedPos.c === c) el.classList.add("selected");
     if (this.armedStarPos && this.isStarTargetCoord(this.armedStarPos, r, c)) el.classList.add("star-target");
     if (this.hintPairIds.has(tile.id)) el.classList.add("hint");
