@@ -2,7 +2,7 @@
  * 萌寵連連看 Cute Animal Onet — Web Audio API 零依賴音效與配樂引擎
  * - 首次 pointerdown 自動喚醒 AudioContext（支援 iOS Safari）
  * - 清脆 SFX 合成器（0.08s – 0.25s）與五聲音階連擊升調
- * - 10 首輕快循環 BGM（每關不同曲目，並自動連續輪播 1→2→...→10→1）
+ * - 20 首輕快循環 BGM（每關專屬一首單曲循環，進入下一關自動切換下一首 1→2→...→20→1）
  * - 預留外部 MP3 載入接口（registerExternalBgm）
  */
 
@@ -18,6 +18,91 @@ function midiToFreq(midi) {
 }
 
 export class AudioEngine {
+  static EXTRA_TRACKS = [
+    // 11: 晨光長笛 (E - B - C#m - A)
+    {
+      chords: [[64, 68, 71], [59, 63, 66], [61, 64, 68], [57, 61, 64]],
+      bass: [40, 47, 49, 45], bassBeats: [0, 4], bassDur: 2.2, bassVol: 0.11, bassWave: "sine",
+      chordBeats: [0, 4], chordDur: 2.4, chordVol: 0.055, chordWave: "sine", strum: 0.015,
+      lead: { 0: 76, 2: 80, 4: 83, 6: 80, 8: 78, 10: 75, 12: 78, 14: 83, 16: 80, 18: 76, 20: 73, 22: 76, 24: 73, 26: 76, 28: 80, 30: 76 },
+      leadDur: 1.8, leadVol: 0.11, leadWave: "sine", leadPluck: false,
+    },
+    // 12: 咖啡廳爵士 (Fmaj7 - Dm7 - Gm7 - C7)
+    {
+      chords: [[53, 57, 60, 64], [50, 53, 57, 60], [55, 58, 62, 65], [48, 52, 55, 58]],
+      bass: [41, 38, 43, 36], bassBeats: [0, 2, 4, 6], fifthOnFour: true, bassDur: 1.3, bassVol: 0.12, bassWave: "triangle",
+      chordBeats: [0, 3, 6], chordDur: 1.4, chordVol: 0.06, chordWave: "sine", strum: 0.012,
+      lead: { 1: 72, 4: 76, 7: 74, 9: 77, 12: 74, 15: 72, 17: 74, 20: 70, 23: 74, 25: 76, 28: 72, 30: 70 },
+      leadDur: 1.5, leadVol: 0.09, leadWave: "triangle", leadPluck: true,
+    },
+    // 13: 草地野餐 (D - G - A - D)
+    {
+      chords: [[62, 66, 69], [55, 59, 62], [57, 61, 64], [62, 66, 69]],
+      bass: [50, 43, 45, 50], bassBeats: [0, 4], bassDur: 1.4, bassVol: 0.13, bassWave: "sine",
+      chordBeats: [0, 2, 3, 5, 6], chordDur: 1.0, chordVol: 0.062, chordWave: "triangle", strum: 0.008,
+      lead: { 0: 74, 2: 78, 4: 81, 6: 78, 8: 79, 10: 83, 12: 79, 14: 74, 16: 76, 18: 81, 20: 85, 22: 81, 24: 78, 26: 76, 28: 74, 30: 78 },
+      leadDur: 1.2, leadVol: 0.1, leadWave: "triangle", leadPluck: true,
+    },
+    // 14: 泡泡樂園 (Ab - Fm - Db - Eb)
+    {
+      chords: [[56, 60, 63], [53, 56, 60], [61, 65, 68], [58, 63, 67]],
+      bass: [44, 41, 49, 51], bassBeats: [0, 4], bassDur: 1.3, bassVol: 0.11, bassWave: "sine",
+      chordBeats: [0, 6], chordDur: 1.5, chordVol: 0.05, chordWave: "sine",
+      arp: [0, 1, 2, 1, 2, 0, 2, 1], arpBeats: [0, 1, 2, 3, 4, 5, 6, 7], arpVol: 0.065, arpWave: "sine",
+      lead: { 0: 80, 3: 84, 5: 80, 8: 77, 11: 80, 14: 75, 16: 85, 19: 80, 22: 77, 24: 79, 27: 82, 30: 80 },
+      leadDur: 1.1, leadVol: 0.095, leadWave: "sine", leadPluck: true,
+    },
+    // 15: 秋楓吉他 (Am - G - F - E)
+    {
+      chords: [[57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 56, 59]],
+      bass: [45, 43, 41, 40], bassBeats: [0, 4], bassDur: 2.0, bassVol: 0.125, bassWave: "triangle",
+      chordBeats: [0, 2, 5, 6], chordDur: 1.7, chordVol: 0.065, chordWave: "triangle", strum: 0.018,
+      lead: { 0: 72, 3: 76, 4: 74, 7: 72, 8: 71, 11: 74, 12: 71, 15: 67, 16: 69, 19: 72, 20: 76, 22: 72, 24: 71, 26: 74, 28: 76, 30: 71 },
+      leadDur: 1.6, leadVol: 0.095, leadWave: "triangle", leadPluck: true,
+    },
+    // 16: 星空搖籃曲 (C - Am - F - G)
+    {
+      chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+      bass: [48, 45, 41, 43], bassBeats: [0], bassDur: 5.5, bassVol: 0.095, bassWave: "sine",
+      chordBeats: [0, 4], chordDur: 3.4, chordVol: 0.05, chordWave: "sine", strum: 0.025,
+      lead: { 0: 76, 4: 79, 6: 76, 8: 72, 12: 76, 14: 74, 16: 72, 20: 69, 22: 72, 24: 74, 28: 71, 30: 67 },
+      leadDur: 2.8, leadVol: 0.09, leadWave: "sine", leadPluck: false,
+    },
+    // 17: 小火車啟程 (G - C - D - G)
+    {
+      chords: [[55, 59, 62], [60, 64, 67], [50, 54, 57], [55, 59, 62]],
+      bass: [43, 48, 50, 43], bassBeats: [0, 2, 4, 6], fifthOnFour: true, bassDur: 0.72, bassVol: 0.11, bassWave: "triangle",
+      chordBeats: [1, 3, 5, 7], chordDur: 0.65, chordVol: 0.052, chordWave: "triangle", strum: 0.004,
+      lead: [79, 79, 83, 79, 86, 83, 81, 79, 84, 84, 79, 84, 88, 84, 83, 79, 86, 86, 81, 86, 84, 81, 78, 81, 79, 81, 83, 86, 83, 81, 79, 74],
+      leadDur: 0.85, leadVol: 0.095, leadWave: "sine", leadPluck: true,
+    },
+    // 18: 夏日祭典 (D 五聲音階祭典拍)
+    {
+      chords: [[62, 69, 74], [59, 66, 71], [55, 62, 67], [57, 64, 69]],
+      bass: [50, 47, 43, 45], bassBeats: [0, 3, 4, 7], bassDur: 0.9, bassVol: 0.125, bassWave: "triangle",
+      chordBeats: [0, 4], chordDur: 1.1, chordVol: 0.058, chordWave: "triangle",
+      lead: { 0: 74, 2: 76, 3: 78, 5: 81, 6: 86, 8: 81, 10: 78, 12: 76, 14: 74, 16: 78, 18: 81, 20: 86, 22: 81, 24: 78, 26: 76, 28: 74, 30: 76 },
+      leadDur: 1.15, leadVol: 0.105, leadWave: "triangle", leadPluck: true,
+    },
+    // 19: 蜜糖蛋糕 (Eb - Cm - Fm - Bb)
+    {
+      chords: [[63, 67, 70], [60, 63, 67], [53, 56, 60], [58, 62, 65]],
+      bass: [51, 48, 41, 46], bassBeats: [0, 4], bassDur: 1.7, bassVol: 0.11, bassWave: "sine",
+      chordBeats: [0, 3, 6], chordDur: 1.4, chordVol: 0.06, chordWave: "sine", strum: 0.011,
+      arp: [0, 2, 1, 2], arpBeats: [2, 5, 7], arpVol: 0.062, arpWave: "triangle",
+      lead: { 0: 79, 2: 75, 4: 79, 6: 82, 8: 79, 10: 75, 12: 72, 14: 75, 16: 77, 18: 80, 20: 84, 22: 80, 24: 77, 26: 79, 28: 82, 30: 75 },
+      leadDur: 1.35, leadVol: 0.1, leadWave: "sine", leadPluck: true,
+    },
+    // 20: 雲霄飛車 (C - G - F - G 活力滿點終極樂章)
+    {
+      chords: [[60, 64, 67], [55, 59, 62], [53, 57, 60], [55, 59, 62]],
+      bass: [48, 43, 41, 43], bassBeats: [0, 2, 4, 6], fifthOnFour: true, bassDur: 0.65, bassVol: 0.115, bassWave: "triangle",
+      chordBeats: [0, 2, 4, 6], chordDur: 0.6, chordVol: 0.055, chordWave: "triangle", strum: 0.004,
+      lead: [72, 76, 79, 84, 83, 79, 76, 79, 74, 79, 83, 86, 84, 83, 79, 74, 77, 81, 84, 89, 88, 84, 81, 77, 79, 83, 86, 83, 79, 76, 74, 72],
+      leadDur: 0.78, leadVol: 0.095, leadWave: "triangle", leadPluck: true,
+    },
+  ];
+
   constructor() {
     this.ctx = null;
     this.masterGain = null;
@@ -34,7 +119,6 @@ export class AudioEngine {
     this.nextStepTime = 0;
     this.stepIndex = 0;
     this.onTrackChange = null;
-    this.autoAdvanceSteps = 64; // 每首播放 2 輪 (64 拍) 後自動接續下一首
 
     // 外部 MP3 預留接口（BGM / 動物叫聲）
     this.externalUrls = new Map();
@@ -228,16 +312,26 @@ export class AudioEngine {
     if (!this.ctx || !this.isBgmPlaying || this.ctx.state !== "running") return;
     const lookahead = 0.28;
     const stepDurations = [
-      0.255, // 1: 陽光烏克麗麗 (~118bpm)
-      0.235, // 2: 輕快木琴 (~128bpm)
-      0.29,  // 3: 慵懶 Bossa (~103bpm)
-      0.278, // 4: 八音盒星夜 (~108bpm)
-      0.25,  // 5: 海邊微風 (~120bpm)
-      0.242, // 6: 森林圓舞曲 (~124bpm)
-      0.30,  // 7: 雲端鋼琴 (~100bpm)
-      0.22,  // 8: 糖果跳跳糖 (~136bpm)
-      0.312, // 9: 冬雪暖泉 (~96bpm)
-      0.228, // 10: 彩虹嘉年華 (~132bpm)
+      0.255, // 1: 陽光烏克麗麗
+      0.235, // 2: 輕快木琴
+      0.29,  // 3: 慵懶 Bossa
+      0.278, // 4: 八音盒星夜
+      0.25,  // 5: 海邊微風
+      0.242, // 6: 森林圓舞曲
+      0.30,  // 7: 雲端鋼琴
+      0.22,  // 8: 糖果跳跳糖
+      0.312, // 9: 冬雪暖泉
+      0.228, // 10: 彩虹嘉年華
+      0.272, // 11: 晨光長笛
+      0.306, // 12: 咖啡廳爵士
+      0.246, // 13: 草地野餐
+      0.231, // 14: 泡泡樂園
+      0.285, // 15: 秋楓吉他
+      0.34,  // 16: 星空搖籃曲
+      0.217, // 17: 小火車啟程
+      0.238, // 18: 夏日祭典
+      0.258, // 19: 蜜糖蛋糕
+      0.211, // 20: 雲霄飛車
     ];
     const baseStep = stepDurations[this.styleIndex] || 0.25;
     // 時間剩餘 <= 30% 時，BGM 自動加速 14% 營造刺激感
@@ -248,15 +342,6 @@ export class AudioEngine {
       this.playTrackStep(this.styleIndex, step, this.nextStepTime, stepDur);
       this.nextStepTime += stepDur;
       this.stepIndex++;
-
-      // 連續播放 10 首歌曲：播完 2 輪自動無縫切到下一首！
-      if (this.stepIndex >= this.autoAdvanceSteps) {
-        this.stepIndex = 0;
-        this.styleIndex = (this.styleIndex + 1) % BGM_STYLES.length;
-        if (typeof this.onTrackChange === "function") {
-          this.onTrackChange(this.getStyleMeta());
-        }
-      }
     }
   }
 
@@ -270,7 +355,49 @@ export class AudioEngine {
     if (idx === 6) return this.playCloudPianoStep(step, time, stepDur);
     if (idx === 7) return this.playCandyChipStep(step, time, stepDur);
     if (idx === 8) return this.playOnsenKotoStep(step, time, stepDur);
-    return this.playCarnivalStep(step, time, stepDur);
+    if (idx === 9) return this.playCarnivalStep(step, time, stepDur);
+    const extra = AudioEngine.EXTRA_TRACKS[idx - 10];
+    if (extra) return this.playDataTrackStep(extra, step, time, stepDur);
+    return this.playUkuleleStep(step, time, stepDur);
+  }
+
+  playDataTrackStep(track, step, time, stepDur) {
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    const chord = track.chords[bar];
+
+    if (track.bassBeats.includes(beat)) {
+      const bassNote = track.bass[bar] + (beat === 4 && track.fifthOnFour ? 7 : 0);
+      this.playTone(midiToFreq(bassNote), time, stepDur * track.bassDur, track.bassVol, track.bassWave);
+    }
+
+    if (track.chordBeats.includes(beat)) {
+      chord.forEach((n, i) => {
+        this.playPluck(
+          midiToFreq(n + (track.chordOct || 0)),
+          time + i * (track.strum || 0.008),
+          stepDur * track.chordDur,
+          track.chordVol,
+          track.chordWave
+        );
+      });
+    }
+
+    if (track.arp) {
+      const arpNote = chord[track.arp[beat] % chord.length] + 12;
+      if (track.arpBeats.includes(beat)) {
+        this.playPluck(midiToFreq(arpNote), time, stepDur * 1.1, track.arpVol || 0.06, track.arpWave || "sine");
+      }
+    }
+
+    const note = Array.isArray(track.lead) ? track.lead[step] : track.lead[step];
+    if (note !== undefined && note !== null && note > 0) {
+      if (track.leadPluck) {
+        this.playPluck(midiToFreq(note), time, stepDur * track.leadDur, track.leadVol, track.leadWave);
+      } else {
+        this.playTone(midiToFreq(note), time, stepDur * track.leadDur, track.leadVol, track.leadWave);
+      }
+    }
   }
 
   // Track 4: 八音盒星夜 (D - A - Bm - G)
@@ -824,6 +951,61 @@ export class AudioEngine {
       this.sfxGlide("sine", f, f * 1.03, t + i * 0.045, 0.22, 0.19);
     });
     this.sfxNoiseBurst(t + 0.05, 0.18, 0.07, 4200, 1.8, "bandpass");
+  }
+
+  // 提示放大鏡：清脆雷達雙「叮叮」聚光音
+  playHintProp() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("sine", 1046.5, 1396.91, t, 0.11, 0.2);
+    this.sfxGlide("sine", 1567.98, 2093, t + 0.09, 0.16, 0.22);
+  }
+
+  // 彩虹魔杖：夢幻仙女豎琴滑音琶音
+  playWandProp() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [659.25, 783.99, 987.77, 1318.51, 1567.98, 1975.53];
+    notes.forEach((f, i) => {
+      this.sfxGlide("triangle", f, f * 1.04, t + i * 0.032, 0.14, 0.17);
+    });
+    this.sfxNoiseBurst(t + 0.04, 0.14, 0.06, 5200, 2.2, "bandpass");
+  }
+
+  // 許願流星待命：輕盈閃耀星星提示鈴
+  playStarArm() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("sine", 987.77, 1479.98, t, 0.12, 0.18);
+    this.sfxGlide("triangle", 1975.53, 2217.46, t + 0.06, 0.14, 0.13);
+  }
+
+  // 旋風洗牌道具（場上版）：風吹呼嘯＋快速翻牌跳音
+  playShuffleProp() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxNoiseBurst(t, 0.22, 0.15, 1100, 1.4, "bandpass");
+    [440, 587.33, 739.99, 987.77, 659.25, 1174.66].forEach((f, i) => {
+      this.sfxGlide("sine", f, f * 1.12, t + i * 0.028, 0.08, 0.14);
+    });
+  }
+
+  // 雙倍連擊 Fever 卡觸發：元氣充電上揚和弦
+  playFeverTrigger() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this.sfxGlide("sawtooth", f, f * 1.05, t + i * 0.026, 0.15, 0.08, { type: "lowpass", freq: 2400 });
+    });
+    this.sfxGlide("triangle", 1046.5, 1567.98, t + 0.06, 0.18, 0.2);
+  }
+
+  // Fever 自動雷射消除：明亮電光「咻叮！」
+  playFeverAutoClear() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("triangle", 1760, 587.33, t, 0.11, 0.16);
+    this.sfxGlide("sine", 880, 1760, t + 0.04, 0.14, 0.18);
   }
 
   // 魔法沙漏道具（清脆時光鈴聲 +8s）

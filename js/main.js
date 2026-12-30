@@ -2110,7 +2110,7 @@ class CuteOnetGame {
         } else {
           this.armedStarPos = { r, c };
           this.applyStarArmedUI({ r, c });
-          this.audio.playPowerup();
+          this.audio.playStarArm();
         }
         return;
       }
@@ -2143,7 +2143,7 @@ class CuteOnetGame {
         }
         this.armedStarPos = { r, c };
         this.applyStarArmedUI({ r, c });
-        this.audio.playPowerup();
+        this.audio.playStarArm();
         const adjDirect = getAdjacentCoords8(this.grid, r, c).some(({ r: ar, c: ac }) => {
           const at = this.grid[ar]?.[ac];
           return at && !at.isObstacle && !at.isProp;
@@ -2365,8 +2365,9 @@ class CuteOnetGame {
       }
     }
 
-    // 音效 + 震動回饋
-    if (isWand || isFeverAuto) this.audio.playPowerup();
+    // 音效 + 震動回饋（每種道具獨立觸發音效）
+    if (isWand) this.audio.playWandProp();
+    else if (isFeverAuto) this.audio.playFeverAutoClear();
     else this.audio.playMatch(this.combo);
     this.audio.playAnimalVoice(matchedAnimalType);
     this.vibrate(this.combo >= 5 ? [15, 25, 15] : 12);
@@ -2412,7 +2413,7 @@ class CuteOnetGame {
     if (triggeredFever) {
       const extraSec = (this.perks.fever_boost || 0) * 2000;
       this.feverLeftMs = Math.max(this.feverLeftMs, SCORE_CONFIG.feverDurationMs + extraSec);
-      this.audio.playBonus();
+      this.audio.playFeverTrigger();
       this.spawnFloatingText(midX, midY - 34, "FEVER ×2!", "fever");
     }
     for (let i = 0; i < bonusCount; i++) {
@@ -2799,7 +2800,7 @@ class CuteOnetGame {
     this.removingIds.add(tile.id);
     this.getTileElementByPos(pos.r, pos.c)?.classList.add("removing");
 
-    this.audio.playShuffle();
+    this.audio.playShuffleProp();
     this.effects.spawnShuffleSwirl();
     this.triggerBoardPunch(false);
     this.spawnFloatingText(px.x, px.y - 10, "🔀 全盤洗牌!", "bonus");
@@ -3104,7 +3105,7 @@ class CuteOnetGame {
 
     this.powerups.hint--;
     this.updatePowerupUI();
-    this.audio.playPowerup();
+    this.audio.playHintProp();
     this.clearHintUI();
 
     const tileA = this.grid[pair.a.r][pair.a.c];

@@ -232,6 +232,16 @@ export const BGM_STYLES = [
   { id: 7, code: "8", name: "08 糖果跳跳糖" },
   { id: 8, code: "9", name: "09 冬雪暖泉" },
   { id: 9, code: "10", name: "10 彩虹嘉年華" },
+  { id: 10, code: "11", name: "11 晨光長笛" },
+  { id: 11, code: "12", name: "12 咖啡廳爵士" },
+  { id: 12, code: "13", name: "13 草地野餐" },
+  { id: 13, code: "14", name: "14 泡泡樂園" },
+  { id: 14, code: "15", name: "15 秋楓吉他" },
+  { id: 15, code: "16", name: "16 星空搖籃曲" },
+  { id: 16, code: "17", name: "17 小火車啟程" },
+  { id: 17, code: "18", name: "18 夏日祭典" },
+  { id: 18, code: "19", name: "19 蜜糖蛋糕" },
+  { id: 19, code: "20", name: "20 雲霄飛車" },
 ];
 
 export const SEASONS = [
