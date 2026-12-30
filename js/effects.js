@@ -317,6 +317,35 @@ export class EffectsEngine {
     this.ensureLoop();
   }
 
+  // 魔法沙漏：清透青金時光粒子漣漪
+  spawnHourglassBurst(x, y) {
+    this.rings.push({ x, y, radius: 8, maxRadius: 70, color: "#38bdf8", life: 0, maxLife: 0.45 });
+    this.rings.push({ x, y, radius: 4, maxRadius: 46, color: "#fde047", life: -0.06, maxLife: 0.4 });
+    const palette = ["#38bdf8", "#bae6fd", "#fde047", "#ffffff"];
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18;
+      const spd = 55 + Math.random() * 110;
+      const isEmoji = i % 6 === 0;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 36,
+        size: isEmoji ? 15 : 4.5 + Math.random() * 3.5,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        color: palette[i % palette.length],
+        shape: isEmoji ? "emoji" : i % 2 === 0 ? "glowOrb" : "star",
+        symbol: isEmoji ? "⏳" : null,
+        glow: true,
+        gravity: 80,
+        life: 0,
+        maxLife: 0.46 + Math.random() * 0.24,
+      });
+    }
+    this.ensureLoop();
+  }
+
   // 許願流星全盤消除：由星星射出金彩星軌連向場上每一隻同種萌寵
   spawnStarAllClear(starPt, targetPoints = [], color = "#facc15", symbol = "⭐") {
     this.rings.push({ x: starPt.x, y: starPt.y, radius: 12, maxRadius: Math.max(this.width, this.height) * 0.58, color: "#fde047", life: 0, maxLife: 0.56 });

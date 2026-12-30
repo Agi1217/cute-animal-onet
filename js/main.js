@@ -11,11 +11,13 @@ import {
   BOND_COMBOS,
   GRAVITY_LABELS,
   HERO_SKILLS,
+  HOURGLASS_TILE_TYPE,
   INITIAL_POWERUPS,
   LASER_SKINS,
   MAX_LEVEL,
   RANCH_ITEMS,
   SCORE_CONFIG,
+  SHUFFLE_TILE_TYPE,
   STAR_TILE_TYPE,
   STORAGE_KEYS,
   TILE_SKINS,
@@ -1559,8 +1561,10 @@ class CuteOnetGame {
       card.className = "blessing-card";
       card.innerHTML = `
         <span class="blessing-icon">${perk.icon}</span>
-        <span class="blessing-name">${perk.name}</span>
-        <span class="blessing-desc">${perk.desc}</span>
+        <span class="blessing-text">
+          <span class="blessing-name">${perk.name}</span>
+          <span class="blessing-desc">${perk.desc}</span>
+        </span>
       `;
       card.addEventListener("click", () => this.applyBlessingAndContinue(perk));
       frag.appendChild(card);
@@ -1848,9 +1852,26 @@ class CuteOnetGame {
 
     if (tile.isProp) {
       const isBomb = tile.type === BOMB_TILE_TYPE;
-      const meta = ANIMAL_MAP[tile.type] || { name: isBomb ? "小炸彈" : "許願流星", emoji: isBomb ? "💣" : "🌟", bg: "" };
-      el.classList.add(isBomb ? "prop-bomb" : "prop-star");
-      el.setAttribute("aria-label", isBomb ? "小炸彈（炸掉周圍 8 格萌寵）" : "許願流星（全盤消除相鄰選中的萌寵）");
+      const isStar = tile.type === STAR_TILE_TYPE;
+      const isHourglass = tile.type === HOURGLASS_TILE_TYPE;
+      const isShuffle = tile.type === SHUFFLE_TILE_TYPE;
+      const meta = ANIMAL_MAP[tile.type] || { name: "道具", emoji: "✨", bg: "" };
+      const propClass = isBomb
+        ? "prop-bomb"
+        : isStar
+          ? "prop-star"
+          : isHourglass
+            ? "prop-hourglass"
+            : "prop-shuffle";
+      const labelText = isBomb
+        ? "小炸彈（炸掉周圍 8 格萌寵）"
+        : isStar
+          ? "許願流星（全盤消除相鄰選中的萌寵）"
+          : isHourglass
+            ? "魔法沙漏（增加 8 秒時間）"
+            : "旋風洗牌（重新洗牌整個盤面）";
+      el.classList.add(propClass);
+      el.setAttribute("aria-label", labelText);
       if (this.armedStarPos && this.armedStarPos.r === r && this.armedStarPos.c === c) {
         el.classList.add("star-armed");
       }
@@ -1867,8 +1888,15 @@ class CuteOnetGame {
       el.appendChild(art);
 
       const badge = document.createElement("span");
-      badge.className = `tile-corner-badge ${isBomb ? "prop-bomb-badge" : "prop-star-badge"}`;
-      badge.textContent = isBomb ? "💥" : "全消";
+      const badgeClass = isBomb
+        ? "prop-bomb-badge"
+        : isStar
+          ? "prop-star-badge"
+          : isHourglass
+            ? "prop-hourglass-badge"
+            : "prop-shuffle-badge";
+      badge.className = `tile-corner-badge ${badgeClass}`;
+      badge.textContent = isBomb ? "💥" : isStar ? "全消" : isHourglass ? "+8s" : isShuffle ? "洗牌" : "✨";
       el.appendChild(badge);
       return el;
     }
@@ -2075,6 +2103,10 @@ class CuteOnetGame {
         this.clearStarArmedUI();
         if (tile.type === BOMB_TILE_TYPE) {
           this.activateBombProp({ r, c });
+        } else if (tile.type === HOURGLASS_TILE_TYPE) {
+          this.activateHourglassProp({ r, c });
+        } else if (tile.type === SHUFFLE_TILE_TYPE) {
+          this.activateShuffleProp({ r, c });
         } else {
           this.armedStarPos = { r, c };
           this.applyStarArmedUI({ r, c });
@@ -2092,12 +2124,16 @@ class CuteOnetGame {
       return;
     }
 
-    // 點擊場上主動道具：小炸彈 💣 / 許願流星 🌟
+    // 點擊場上主動道具：小炸彈 💣 / 許願流星 🌟 / 魔法沙漏 ⏳ / 旋風洗牌 🔀
     if (tile.isProp) {
       this.selectedPos = null;
       this.clearSelectionUI();
       if (tile.type === BOMB_TILE_TYPE) {
         this.activateBombProp({ r, c });
+      } else if (tile.type === HOURGLASS_TILE_TYPE) {
+        this.activateHourglassProp({ r, c });
+      } else if (tile.type === SHUFFLE_TILE_TYPE) {
+        this.activateShuffleProp({ r, c });
       } else if (tile.type === STAR_TILE_TYPE) {
         const targets = this.getStarTargetCoords({ r, c });
         if (targets.length === 0) {
@@ -2695,6 +2731,92 @@ class CuteOnetGame {
       }
       this.postClearStep();
     }, 280);
+  }
+
+  /**
+   * 主動場上道具 3：魔法沙漏 ⏳（點擊立即增加 8 秒時間；無計時模式改贈 +150 分與 +25% Fever）
+   */
+  activateHourglassProp(pos) {
+    const tile = this.grid[pos.r]?.[pos.c];
+    if (!tile || tile.type !== HOURGLASS_TILE_TYPE) return;
+
+    this.isBusy = true;
+    this.selectedPos = null;
+    this.clearSelectionUI();
+    this.clearStarArmedUI();
+    this.clearHintUI();
+    this.clearNudgeUI();
+    this.lastActionTime = performance.now();
+
+    const px = this.getCellCenterPx(pos.r, pos.c);
+    this.removingIds.add(tile.id);
+    this.getTileElementByPos(pos.r, pos.c)?.classList.add("removing");
+
+    const mode = this.getEffectiveMode();
+    if (mode === "zen" || mode === "move") {
+      this.score += 150;
+      this.levelScore += 150;
+      this.feverCharge = Math.min(100, this.feverCharge + 25);
+      this.updateRecords();
+      this.spawnFloatingText(px.x, px.y - 10, "⏳ +150分!", "bonus");
+      this.showToast("⏳ 魔法沙漏：無計時模式，改贈 +150 分與集氣！");
+    } else {
+      this.timeLimit = Math.max(this.timeLimit, this.timeLeft + 8);
+      this.timeLeft += 8;
+      this.spawnFloatingText(px.x, px.y - 10, "⏳ +8 秒!", "bonus");
+      this.showToast("⏳ 魔法沙漏發動！倒數時間增加 +8 秒！");
+    }
+
+    this.audio.playHourglassProp();
+    this.effects.spawnHourglassBurst(px.x, px.y);
+    this.triggerBoardPunch(false);
+    this.vibrate(18);
+    this.updateHUD();
+
+    this.scheduleTask(() => {
+      if (this.grid[pos.r]?.[pos.c]?.id === tile.id) this.grid[pos.r][pos.c] = null;
+      this.removingIds.delete(tile.id);
+      this.postClearStep();
+    }, 240);
+  }
+
+  /**
+   * 主動場上道具 4：旋風洗牌 🔀（點擊後重新洗牌整個盤面的所有動物牌）
+   */
+  activateShuffleProp(pos) {
+    const tile = this.grid[pos.r]?.[pos.c];
+    if (!tile || tile.type !== SHUFFLE_TILE_TYPE) return;
+
+    this.isBusy = true;
+    this.selectedPos = null;
+    this.clearSelectionUI();
+    this.clearStarArmedUI();
+    this.clearHintUI();
+    this.clearNudgeUI();
+    this.lastActionTime = performance.now();
+
+    const px = this.getCellCenterPx(pos.r, pos.c);
+    this.removingIds.add(tile.id);
+    this.getTileElementByPos(pos.r, pos.c)?.classList.add("removing");
+
+    this.audio.playShuffle();
+    this.effects.spawnShuffleSwirl();
+    this.triggerBoardPunch(false);
+    this.spawnFloatingText(px.x, px.y - 10, "🔀 全盤洗牌!", "bonus");
+    this.showToast("🔀 旋風洗牌！全場動物重新排列完成！");
+    this.vibrate(18);
+
+    this.scheduleTask(() => {
+      if (this.grid[pos.r]?.[pos.c]?.id === tile.id) this.grid[pos.r][pos.c] = null;
+      this.removingIds.delete(tile.id);
+      shuffleRemaining(
+        this.grid,
+        this.levelConfig.rows,
+        this.levelConfig.cols,
+        this.levelConfig.portalRow || 0
+      );
+      this.postClearStep();
+    }, 220);
   }
 
   /**

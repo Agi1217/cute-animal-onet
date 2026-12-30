@@ -56,6 +56,8 @@ export const INITIAL_POWERUPS = {
 export const WILDCARD_TYPE = "wildcard";
 export const BOMB_TILE_TYPE = "bomb_prop";
 export const STAR_TILE_TYPE = "star_prop";
+export const HOURGLASS_TILE_TYPE = "hourglass_prop";
+export const SHUFFLE_TILE_TYPE = "shuffle_prop";
 
 export const PROP_TILE_META = {
   [BOMB_TILE_TYPE]: {
@@ -76,6 +78,26 @@ export const PROP_TILE_META = {
     particle: "✨",
     bg: "radial-gradient(circle at 35% 25%, #ffffff 0%, #fef08a 42%, #f59e0b 100%)",
     color: "#facc15",
+    img: null,
+  },
+  [HOURGLASS_TILE_TYPE]: {
+    id: -3,
+    type: HOURGLASS_TILE_TYPE,
+    name: "魔法沙漏",
+    emoji: "⏳",
+    particle: "⏱",
+    bg: "radial-gradient(circle at 32% 24%, #ffffff 0%, #bae6fd 45%, #0ea5e9 100%)",
+    color: "#0ea5e9",
+    img: null,
+  },
+  [SHUFFLE_TILE_TYPE]: {
+    id: -4,
+    type: SHUFFLE_TILE_TYPE,
+    name: "旋風洗牌",
+    emoji: "🔀",
+    particle: "🍃",
+    bg: "radial-gradient(circle at 32% 24%, #ffffff 0%, #a7f3d0 45%, #10b981 100%)",
+    color: "#10b981",
     img: null,
   },
 };
@@ -137,6 +159,8 @@ export const ANIMAL_MAP = Object.fromEntries([
   [WILDCARD_TYPE, WILDCARD_META],
   [BOMB_TILE_TYPE, PROP_TILE_META[BOMB_TILE_TYPE]],
   [STAR_TILE_TYPE, PROP_TILE_META[STAR_TILE_TYPE]],
+  [HOURGLASS_TILE_TYPE, PROP_TILE_META[HOURGLASS_TILE_TYPE]],
+  [SHUFFLE_TILE_TYPE, PROP_TILE_META[SHUFFLE_TILE_TYPE]],
   ...ANIMALS.map((a) => [a.type, a]),
 ]);
 
@@ -277,6 +301,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bombPairs: 1,
       bombPropCount: 1,
       starPropCount: 1,
+      randomUtilityProps: 2, // 隨機出現魔法沙漏(+8s)與旋風洗牌
       portalRow: 4, // padded row 4 雙洞傳送門
       season: getSeasonForLevel((Math.abs(challengeSeed) % 12) + 1),
     };
@@ -308,6 +333,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bombPairs: 1,
       bombPropCount: 1,
       starPropCount: 1,
+      randomUtilityProps: 2,
       portalRow: 4,
       season: getSeasonForLevel(Math.floor(seed % 12) + 1),
     };
@@ -347,6 +373,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
       bombPropCount: isFinal ? 3 : 1,
       starPropCount: 1, // 每關最多只出現 1 顆星星牌
+      randomUtilityProps: 2,
       portalRow: isFinal ? 5 : 4,
       season: getSeasonForLevel(safeLevel),
     };
@@ -374,6 +401,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bombPairs: 0,
       bombPropCount: 2,
       starPropCount: 0,
+      randomUtilityProps: 2,
       portalRow: 0,
       season: getSeasonForLevel(safeLevel),
     };
@@ -444,7 +472,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       bubbleCount: 4 + (safeLevel - 4) * 2,
       cookieCount: 2, stonePairs, mysteryCount: 3,
       bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
-      bombPropCount: 2, starPropCount: 0, // 前中期只出炸彈，不出星星
+      bombPropCount: 2, starPropCount: 0, randomUtilityProps: 2, // 前中期出炸彈＋隨機沙漏/洗牌，不出星星
       portalRow: 5,
       season: getSeasonForLevel(safeLevel),
     };
@@ -475,6 +503,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     bombPairs: mode === "zen" || mode === "move" ? 0 : 1,
     bombPropCount: safeLevel >= 8 ? 1 : 2,
     starPropCount: safeLevel >= 8 ? 1 : 0, // 第 8 關起才出現，每關最多 1 顆！
+    randomUtilityProps: 2,
     portalRow: 5,
     season: getSeasonForLevel(safeLevel),
   };

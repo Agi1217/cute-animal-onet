@@ -826,6 +826,15 @@ export class AudioEngine {
     this.sfxNoiseBurst(t + 0.05, 0.18, 0.07, 4200, 1.8, "bandpass");
   }
 
+  // 魔法沙漏道具（清脆時光鈴聲 +8s）
+  playHourglassProp() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxGlide("sine", 783.99, 1046.5, t, 0.14, 0.2);
+    this.sfxGlide("triangle", 1046.5, 1318.51, t + 0.07, 0.16, 0.18);
+    this.sfxGlide("sine", 1567.98, 2093, t + 0.14, 0.18, 0.14);
+  }
+
   // 商店購買造型 / 牧場擺設
   playShopBuy() {
     if (this.sfxMuted || !this.ctx || !this.sfxGain) return;

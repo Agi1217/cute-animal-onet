@@ -9,7 +9,14 @@
  * - 6 種重力位移（會繞開固定石頭路障！）
  */
 
-import { ANIMALS, WILDCARD_TYPE, BOMB_TILE_TYPE, STAR_TILE_TYPE } from "./config.js";
+import {
+  ANIMALS,
+  WILDCARD_TYPE,
+  BOMB_TILE_TYPE,
+  STAR_TILE_TYPE,
+  HOURGLASS_TILE_TYPE,
+  SHUFFLE_TILE_TYPE,
+} from "./config.js";
 import { findValidPair, areCardsMatchable, isCardSelectable } from "./pathfinder.js";
 
 let nextTileId = 1;
@@ -100,6 +107,7 @@ export function generateBoard(levelConfig) {
     bombPairs = 0,
     bombPropCount = 0,
     starPropCount = 0,
+    randomUtilityProps = 0,
     portalRow = 0,
     seed = null,
     bubblePopBonus = 0,
@@ -123,14 +131,32 @@ export function generateBoard(levelConfig) {
     throw new Error(`Playable tile count must be even, got ${totalPlayable}`);
   }
 
-  // 主動道具牌：許願流星每關最多 1 顆；確保道具總數為偶數，讓所有動物維持精準成對
-  const maxProps = Math.max(0, Math.min(6, totalPlayable - 6));
+  // 主動道具牌：許願流星每關最多 1 顆；並依 randomUtilityProps 隨機加入魔法沙漏(⏳)與旋風洗牌(🔀)
+  const maxProps = Math.max(0, Math.min(8, totalPlayable - 6));
   const safeStarCount = Math.min(1, Math.max(0, starPropCount), maxProps);
   let safeBombCount = Math.min(Math.max(0, bombPropCount), maxProps - safeStarCount);
-  if ((safeBombCount + safeStarCount) % 2 !== 0) {
-    safeBombCount = safeBombCount + 1 <= maxProps - safeStarCount ? safeBombCount + 1 : Math.max(0, safeBombCount - 1);
+  const utilityTypes = [];
+  let safeUtilCount = Math.min(Math.max(0, randomUtilityProps), maxProps - safeStarCount - safeBombCount);
+  // 讓道具總數恆為偶數，所有動物維持精準成對
+  if ((safeBombCount + safeStarCount + safeUtilCount) % 2 !== 0) {
+    safeUtilCount = Math.max(0, safeUtilCount - 1);
   }
-  const totalProps = safeBombCount + safeStarCount;
+  if (safeUtilCount === 2) {
+    const r = rand();
+    if (r < 0.6) utilityTypes.push(HOURGLASS_TILE_TYPE, SHUFFLE_TILE_TYPE);
+    else if (r < 0.8) utilityTypes.push(HOURGLASS_TILE_TYPE, HOURGLASS_TILE_TYPE);
+    else utilityTypes.push(SHUFFLE_TILE_TYPE, SHUFFLE_TILE_TYPE);
+  } else {
+    for (let i = 0; i < safeUtilCount; i++) {
+      utilityTypes.push(rand() < 0.5 ? HOURGLASS_TILE_TYPE : SHUFFLE_TILE_TYPE);
+    }
+  }
+  if ((safeBombCount + safeStarCount + utilityTypes.length) % 2 !== 0) {
+    safeBombCount = safeBombCount + 1 <= maxProps - safeStarCount - utilityTypes.length
+      ? safeBombCount + 1
+      : Math.max(0, safeBombCount - 1);
+  }
+  const totalProps = safeBombCount + safeStarCount + utilityTypes.length;
   const totalPairs = (totalPlayable - totalProps) / 2;
   const clampedTypes = Math.min(animalTypes, ANIMALS.length);
   // 一般闖關依關卡順序逐步解鎖更多動物種類；每日／好友挑戰則從全部 30 種隨機抽取
@@ -158,6 +184,18 @@ export function generateBoard(levelConfig) {
       type: STAR_TILE_TYPE,
       isProp: true,
       special: STAR_TILE_TYPE,
+      locked: false,
+      cookieHp: 0,
+      hidden: false,
+      bombSec: 0,
+    });
+  }
+  for (const uType of utilityTypes) {
+    tiles.push({
+      id: nextTileId++,
+      type: uType,
+      isProp: true,
+      special: uType,
       locked: false,
       cookieHp: 0,
       hidden: false,
