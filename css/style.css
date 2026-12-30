@@ -3073,6 +3073,167 @@ button:focus-visible {
   border: 1px solid #ffd875;
 }
 
+/* 雙關互動新手教學對話條 & 高亮手指指引 */
+.tut-pill {
+  background: linear-gradient(180deg, #fff8d6 0%, #ffe68a 100%);
+  border-color: #f5b935;
+  color: #7c4200;
+}
+
+.tutorial-coach {
+  width: min(410px, 95%);
+  padding: 9px 11px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffef6 0%, #fff4d6 100%);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 5px 0 rgba(217, 119, 6, 0.25), 0 10px 22px rgba(120, 72, 12, 0.22);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 22;
+  animation: cardPopIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tut-avatar {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid #fbbf24;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  box-shadow: 0 3px 8px rgba(180, 110, 10, 0.2);
+  animation: coverHeadBob 1.8s ease-in-out infinite;
+}
+
+.tut-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.tut-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tut-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #b45309;
+}
+
+.tut-badge {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(90deg, #f59e0b, #ec4899);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.tut-text {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--ink);
+}
+
+.tut-skip-btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid #f0d7b8;
+  color: #7c5840;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+/* 教學高亮目標卡牌 & 跳動手指 */
+.board-grid.tut-dim .tile:not(.tut-focus):not(.selected):not(.star-armed):not(.star-target):not(.removing) {
+  opacity: 0.42;
+  filter: saturate(0.75);
+}
+
+.tile.tut-focus {
+  position: relative;
+  z-index: 14 !important;
+  opacity: 1 !important;
+  border: 3.5px solid #0284c7 !important;
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.8),
+    0 0 22px rgba(250, 204, 21, 0.95),
+    0 8px 18px rgba(2, 132, 199, 0.36) !important;
+  animation: tutFocusPulse 0.72s ease-in-out infinite alternate !important;
+}
+
+.tile.tut-focus::after {
+  content: "👆";
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+  animation: tutFingerBounce 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes tutFocusPulse {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.13); }
+}
+
+@keyframes tutFingerBounce {
+  from { transform: translateX(-50%) translateY(0); }
+  to { transform: translateX(-50%) translateY(-7px); }
+}
+
+.dock-btn.tut-focus {
+  position: relative;
+  z-index: 25;
+  box-shadow:
+    0 0 0 4px #fde047,
+    0 0 24px rgba(253, 224, 71, 0.95),
+    0 6px 0 #d84277 !important;
+  animation: tutFocusPulse 0.72s ease-in-out infinite alternate !important;
+}
+
+.dock-btn.tut-focus::after {
+  content: "👆";
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+  font-size: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  animation: tutFingerTopBounce 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes tutFingerTopBounce {
+  from { transform: translateX(-50%) rotate(180deg) translateY(0); }
+  to { transform: translateX(-50%) rotate(180deg) translateY(7px); }
+}
+
+@media (max-height: 680px) {
+  .tutorial-coach { padding: 6px 9px; gap: 7px; }
+  .tut-avatar { flex: 0 0 38px; width: 38px; height: 38px; font-size: 22px; }
+  .tut-text { font-size: 12px; }
+  .tut-badge { font-size: 10px; }
+}
+
 /* 首次遊玩簡短引導條 */
 .onboard-tip {
   width: min(350px, 94%);

@@ -120,6 +120,19 @@
         <button id="btn-onboard-ok" class="onboard-ok-btn" type="button">知道了</button>
       </div>
 
+      <!-- 雙關互動新手教學對話導引條 -->
+      <div id="tutorial-coach" class="tutorial-coach hidden" role="status" aria-live="polite">
+        <div class="tut-avatar" id="tut-avatar">🐶</div>
+        <div class="tut-body">
+          <div class="tut-meta-row">
+            <span id="tut-name" class="tut-name">柴犬隊長</span>
+            <span id="tut-badge" class="tut-badge">教學 1/2 · 步驟 1/3</span>
+          </div>
+          <p id="tut-text" class="tut-text">嗨！先點選發光的兩隻萌寵試試看！</p>
+        </div>
+        <button id="btn-skip-tutorial" class="tut-skip-btn" type="button">跳過 ⏭</button>
+      </div>
+
       <div class="board-stage" id="board-stage">
         <!-- 雙洞傳送門標記 -->
         <div id="portal-left" class="portal-gate portal-left hidden" aria-hidden="true">🌀</div>
@@ -273,6 +286,7 @@
           </button>
 
           <div class="quick-audio-row">
+            <button id="btn-open-tutorial" class="mini-pill-btn tut-pill" type="button">🎓 教學</button>
             <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
             <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗂 選關</button>
             <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>

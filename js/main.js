@@ -27,6 +27,7 @@ import {
   getTodaySeedInfo,
 } from "./config.js";
 import { CHAPTERS, getStoryForLevel } from "./stories.js";
+import { buildTutorialLevel1, buildTutorialLevel2 } from "./tutorial.js";
 import {
   applyGravity,
   countRemainingTiles,
@@ -151,6 +152,13 @@ class CuteOnetGame {
       modeZen: document.getElementById("mode-zen"),
       btnStart: document.getElementById("btn-start"),
       btnStartLabel: document.getElementById("btn-start-label"),
+      btnOpenTutorial: document.getElementById("btn-open-tutorial"),
+      tutorialCoach: document.getElementById("tutorial-coach"),
+      tutAvatar: document.getElementById("tut-avatar"),
+      tutName: document.getElementById("tut-name"),
+      tutBadge: document.getElementById("tut-badge"),
+      tutText: document.getElementById("tut-text"),
+      btnSkipTutorial: document.getElementById("btn-skip-tutorial"),
       btnOpenHelp: document.getElementById("btn-open-help"),
       btnOpenLevels: document.getElementById("btn-open-levels"),
       btnOpenDex: document.getElementById("btn-open-dex"),
@@ -271,6 +279,9 @@ class CuteOnetGame {
     this.lastClearedAnimalType = null;
     this.lastActionTime = performance.now();
     this.armedStarPos = null;
+    this.tutorialStage = 0;
+    this.tutorialSteps = [];
+    this.tutorialStepIdx = 0;
 
     this.timeLeft = 0;
     this.timeLimit = 95;
@@ -731,6 +742,10 @@ class CuteOnetGame {
       if (document.hidden && this.state === "playing") this.pauseGame();
     });
 
+    // 雙關互動教學入口 & 跳過按鈕
+    this.dom.btnOpenTutorial?.addEventListener("click", () => this.startTutorial(1));
+    this.dom.btnSkipTutorial?.addEventListener("click", () => this.skipTutorial());
+
     // 4 模式切換
     this.dom.modeTimed.addEventListener("click", () => this.selectMode("timed"));
     this.dom.modeMove.addEventListener("click", () => this.selectMode("move"));
@@ -1183,13 +1198,25 @@ class CuteOnetGame {
     this.updateHUD();
   }
 
-  startNewGame() {
+  startNewGame(skipTutorialCheck = false) {
     this.sessionToken++;
     this.clearPendingTasks();
     this.effects.clearAll();
     this.effects.setFeverActive(false);
     this.audio.setUrgentTempo(false);
 
+    // 首次遊玩闖關模式自動進入兩關互動教學（可隨時按「跳過 ⏭」）
+    if (
+      !skipTutorialCheck &&
+      this.getEffectiveMode() === "timed" &&
+      !this.challengeInfo &&
+      localStorage.getItem(STORAGE_KEYS.tutorialDone) !== "true"
+    ) {
+      this.startTutorial(1);
+      return;
+    }
+
+    this.exitTutorialMode();
     this.level = 1;
     this.score = 0;
     this.perks = {};
@@ -1263,6 +1290,9 @@ class CuteOnetGame {
     this.lastClearedAnimalType = null;
     this.lastActionTime = performance.now();
     this.armedStarPos = null;
+    this.tutorialStage = 0;
+    this.tutorialSteps = [];
+    this.tutorialStepIdx = 0;
     this.selectedPos = null;
     this.armedStarPos = null;
     this.hintPairIds.clear();
@@ -1331,9 +1361,176 @@ class CuteOnetGame {
     this.setScreenOverlay("playing");
   }
 
+  // ==================== 雙關互動教學控制器 ====================
+
+  startTutorial(stage = 1) {
+    this.sessionToken++;
+    this.clearPendingTasks();
+    this.effects.clearAll();
+    this.effects.setFeverActive(false);
+    this.audio.setUrgentTempo(false);
+    this.audio.initOrUnlock();
+
+    const data = stage === 2 ? buildTutorialLevel2() : buildTutorialLevel1();
+    this.tutorialStage = stage;
+    this.tutorialSteps = data.steps;
+    this.tutorialStepIdx = 0;
+    this.level = stage;
+    this.levelConfig = data.config;
+    this.grid = data.grid;
+    this.score = 0;
+    this.levelScore = 0;
+    this.combo = 0;
+    this.maxComboLevel = 1;
+    this.lastMatchTime = 0;
+    this.lastClearedAnimalType = null;
+    this.selectedPos = null;
+    this.armedStarPos = null;
+    this.hintPairIds.clear();
+    this.nudgePairIds.clear();
+    this.removingIds.clear();
+    this.isBusy = false;
+    this.activeHero = null;
+    this.bossMaxPairs = 0;
+    this.bossPairsLeft = 0;
+    this.timeLimit = 999;
+    this.timeLeft = 999;
+    this.movesLeft = 0;
+    this.moveLimit = 0;
+    this.freezeLeftMs = 0;
+    this.feverLeftMs = 0;
+    this.feverCharge = 0;
+    this.pendingFeverAutoBlast = false;
+    this.autoFinishing = false;
+    this.powerups = { ...INITIAL_POWERUPS };
+
+    this.applySeason(this.levelConfig.season);
+    this.state = "playing";
+    this.setScreenOverlay("playing");
+    this.dom.onboardTip.classList.add("hidden");
+    this.dom.tutorialCoach?.classList.remove("hidden");
+    this.calculateAndApplyLayout();
+    this.renderFullBoard();
+    this.updateHUD();
+    this.updatePowerupUI();
+    this.applyTutorialCoachUI();
+    this.audio.startBgm(stage === 2 ? 1 : 0);
+  }
+
+  exitTutorialMode() {
+    this.tutorialStage = 0;
+    this.tutorialSteps = [];
+    this.tutorialStepIdx = 0;
+    this.dom.tutorialCoach?.classList.add("hidden");
+    this.dom.boardGrid.classList.remove("tut-dim");
+    document.querySelectorAll(".tut-focus").forEach((el) => el.classList.remove("tut-focus"));
+  }
+
+  skipTutorial() {
+    this.audio.playSelect();
+    this.savePref(STORAGE_KEYS.tutorialDone, "true");
+    this.exitTutorialMode();
+    this.showToast("已略過教學，隨時可從首頁「🎓 教學」重玩喔！");
+    this.startNewGame(true);
+  }
+
+  getCurrentTutorialStep() {
+    if (!this.tutorialStage || this.tutorialStepIdx >= this.tutorialSteps.length) return null;
+    return this.tutorialSteps[this.tutorialStepIdx];
+  }
+
+  findFirstPropPos(propType) {
+    if (!this.grid || !this.levelConfig) return null;
+    const { rows, cols } = this.levelConfig;
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        if (this.grid[r]?.[c]?.type === propType) return { r, c };
+      }
+    }
+    return null;
+  }
+
+  applyTutorialCoachUI() {
+    this.dom.boardGrid.classList.remove("tut-dim");
+    document.querySelectorAll(".tut-focus").forEach((el) => el.classList.remove("tut-focus"));
+    const step = this.getCurrentTutorialStep();
+    if (!step) {
+      this.dom.tutorialCoach?.classList.add("hidden");
+      return;
+    }
+
+    this.dom.tutorialCoach?.classList.remove("hidden");
+    this.dom.tutAvatar.textContent = step.guideEmoji || "🐶";
+    this.dom.tutName.textContent = step.guideName || "小隊長";
+    this.dom.tutBadge.textContent = step.badge || "";
+
+    if (step.kind === "match") {
+      this.dom.tutText.textContent = step.text;
+      this.dom.boardGrid.classList.add("tut-dim");
+      for (const pos of step.targets || []) {
+        this.getTileElementByPos(pos.r, pos.c)?.classList.add("tut-focus");
+      }
+    } else if (step.kind === "prop") {
+      this.dom.tutText.textContent = step.text;
+      const pos = this.findFirstPropPos(step.propType);
+      if (pos) {
+        this.dom.boardGrid.classList.add("tut-dim");
+        this.getTileElementByPos(pos.r, pos.c)?.classList.add("tut-focus");
+      }
+    } else if (step.kind === "star") {
+      if (this.armedStarPos) {
+        this.dom.tutText.textContent = step.armedText || step.text;
+        this.dom.boardGrid.classList.add("tut-dim");
+        const targets = this.getStarTargetCoords(this.armedStarPos);
+        if (targets.length > 0) {
+          this.getTileElementByPos(targets[0].r, targets[0].c)?.classList.add("tut-focus");
+        }
+      } else {
+        this.dom.tutText.textContent = step.text;
+        const pos = this.findFirstPropPos(step.propType);
+        if (pos) {
+          this.dom.boardGrid.classList.add("tut-dim");
+          this.getTileElementByPos(pos.r, pos.c)?.classList.add("tut-focus");
+        }
+      }
+    } else if (step.kind === "dock") {
+      this.dom.tutText.textContent = step.text;
+      document.getElementById(step.dockId)?.classList.add("tut-focus");
+    }
+  }
+
+  advanceTutorialStep() {
+    if (!this.tutorialStage) return;
+    this.tutorialStepIdx++;
+    if (this.tutorialStepIdx < this.tutorialSteps.length) {
+      this.applyTutorialCoachUI();
+      this.isBusy = false;
+      return;
+    }
+
+    if (this.tutorialStage === 1) {
+      this.audio.playClear();
+      this.effects.spawnConfettiBurst();
+      this.showToast("🎉 恭喜學會基本連線！接著進入「道具實戰教學」！");
+      this.scheduleTask(() => {
+        if (this.tutorialStage === 1) this.startTutorial(2);
+      }, 950);
+    } else {
+      this.audio.playClear();
+      this.effects.spawnConfettiBurst();
+      this.savePref(STORAGE_KEYS.tutorialDone, "true");
+      this.showToast("🎓 恭喜完成全部教學！準備開始第 1 關正式冒險！");
+      this.scheduleTask(() => {
+        this.exitTutorialMode();
+        this.startNewGame(true);
+      }, 1150);
+    }
+  }
+
   returnToTitle() {
     this.sessionToken++;
     this.clearPendingTasks();
+    this.exitTutorialMode();
     this.effects.clearAll();
     this.effects.setFeverActive(false);
     this.audio.setUrgentTempo(false);
@@ -2101,6 +2298,41 @@ class CuteOnetGame {
     this.lastActionTime = performance.now();
     this.clearNudgeUI();
 
+    // 教學關卡導引保護：引導玩家點擊目前高亮目標
+    const tutStep = this.getCurrentTutorialStep();
+    if (tutStep) {
+      if (tutStep.kind === "dock") {
+        this.audio.playSelect();
+        this.showToast("👆 先點選底部發光的【🪄 魔杖】按鈕喔！");
+        return;
+      }
+      if (tutStep.kind === "match") {
+        const ok = (tutStep.targets || []).some((p) => p.r === r && p.c === c);
+        if (!ok) {
+          this.audio.playFail();
+          this.triggerWrongShake(this.getTileElementByPos(r, c));
+          this.showToast("👆 請點選發光手指指示的兩張萌寵喔！");
+          return;
+        }
+      } else if (tutStep.kind === "prop") {
+        const t = this.grid[r]?.[c];
+        if (!t || t.type !== tutStep.propType) {
+          this.audio.playFail();
+          this.triggerWrongShake(this.getTileElementByPos(r, c));
+          this.showToast("👆 先點選發光手指指示的道具來體驗看看！");
+          return;
+        }
+      } else if (tutStep.kind === "star") {
+        const t = this.grid[r]?.[c];
+        if (!this.armedStarPos && (!t || t.type !== tutStep.propType)) {
+          this.audio.playFail();
+          this.triggerWrongShake(this.getTileElementByPos(r, c));
+          this.showToast("👆 先點選發光的【🌟 許願流星】啟動它！");
+          return;
+        }
+      }
+    }
+
     // 若已點選「許願流星 🌟」，等待玩家選擇相鄰動物牌
     if (this.armedStarPos) {
       const sPos = this.armedStarPos;
@@ -2163,6 +2395,7 @@ class CuteOnetGame {
             ? "🌟 點選星星旁邊一隻萌寵，全盤消除該動物！"
             : "🌟 星星旁沒有萌寵，改選場上任一隻萌寵吧！"
         );
+        if (this.tutorialStage) this.applyTutorialCoachUI();
       }
       return;
     }
@@ -2496,6 +2729,12 @@ class CuteOnetGame {
    * 共同收尾流程：成對守恆修復 → 重力壓縮 → 勝負判定（自動清空殘留道具）→ 剩 4 張內自動通關 → 死局洗牌 → Fever 自動消
    */
   postClearStep() {
+    if (this.tutorialStage > 0) {
+      this.renderFullBoard();
+      this.advanceTutorialStep();
+      return;
+    }
+
     const repairedPairs = ensureBoardParity(
       this.grid,
       this.levelConfig.rows,
@@ -3239,7 +3478,9 @@ class CuteOnetGame {
     const isBoss = Boolean(this.levelConfig.isBossStage);
     const isBonus = Boolean(this.levelConfig.isBonusStage);
     this.dom.levelPill.classList.toggle("bonus", isBonus || isBoss);
-    this.dom.levelTag.textContent = this.levelConfig.isChallenge
+    this.dom.levelTag.textContent = this.levelConfig.isTutorial
+      ? "教學"
+      : this.levelConfig.isChallenge
       ? "PK"
       : this.levelConfig.isDaily
         ? "DAY"
@@ -3308,7 +3549,14 @@ class CuteOnetGame {
     let isUrgent = false;
     let isCritical = false;
 
-    if (mode === "zen") {
+    if (this.levelConfig.isTutorial) {
+      this.dom.timerTrack.classList.add("zen");
+      this.dom.timerTrack.classList.remove("danger", "frozen");
+      this.dom.timerFill.style.width = "100%";
+      this.dom.timerIcon.textContent = "🎓";
+      this.dom.timerText.textContent = `教學 ${this.levelConfig.tutorialStage}/2`;
+      this.urgentNotified = false;
+    } else if (mode === "zen") {
       this.dom.timerTrack.classList.add("zen");
       this.dom.timerTrack.classList.remove("danger", "frozen");
       this.dom.timerFill.style.width = "100%";

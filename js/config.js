@@ -22,6 +22,7 @@ export const STORAGE_KEYS = {
   ownedTileSkins: "cute_onet_tileskins_owned_v1",
   equippedTileSkin: "cute_onet_tileskin_eq_v1",
   onboardingDone: "cute_onet_onboard_v1",
+  tutorialDone: "cute_onet_tutorial_v1",
 };
 
 export const SCORE_CONFIG = {
