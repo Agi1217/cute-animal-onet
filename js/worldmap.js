@@ -6,7 +6,7 @@
  * - 自動定位於「下一關待攻破關卡」並顯示通關 ✓ 與星等
  */
 
-import { ANIMAL_MAP, MAX_LEVEL } from "./config.js";
+import { ANIMAL_MAP, MAX_LEVEL, getLevelConfig, getLevelGoal } from "./config.js";
 import { getStoryForLevel } from "./stories.js";
 
 export function formatStageCode(level) {
@@ -241,15 +241,22 @@ export function renderWorldMap(canvasEl, levelStars, bestLevel, callbacks) {
           ? `<span class="wmap-go-tag">GO!</span>`
           : "";
 
+    const goalInfo = getLevelGoal(n.level, getLevelConfig(n.level, {}, "timed"), "timed");
     const milestoneIcon = isBoss
       ? n.level === MAX_LEVEL
         ? `<span class="wmap-milestone">👑</span>`
         : `<span class="wmap-milestone">👹</span>`
-      : isBonus
-        ? `<span class="wmap-milestone">🎉</span>`
-        : hasStory
-          ? `<span class="wmap-milestone">📖</span>`
-          : "";
+      : goalInfo.type === "rescue"
+        ? `<span class="wmap-milestone">🫧</span>`
+        : goalInfo.type === "moves"
+          ? `<span class="wmap-milestone">👣</span>`
+          : goalInfo.type === "collect"
+            ? `<span class="wmap-milestone">${goalInfo.targetEmoji}</span>`
+            : isBonus
+              ? `<span class="wmap-milestone">🎉</span>`
+              : hasStory
+                ? `<span class="wmap-milestone">📖</span>`
+                : "";
 
     const starRow = isCleared
       ? `<span class="wmap-stars">${

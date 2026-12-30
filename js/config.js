@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   equippedTileSkin: "cute_onet_tileskin_eq_v1",
   onboardingDone: "cute_onet_onboard_v1",
   tutorialDone: "cute_onet_tutorial_v1",
+  seenGoalTypes: "cute_onet_seen_goals_v1",
 };
 
 export const SCORE_CONFIG = {
@@ -521,6 +522,132 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
 }
 
 /**
+ * 關卡多樣化目標設定（第 1 章 1-1 ~ 1-10 嚴格依指定輪替）：
+ * 1: clear, 2: collect, 3: clear, 4: moves, 5: collect,
+ * 6: rescue, 7: clear, 8: moves, 9: collect, 10: combo(收集＋計時魔王)
+ */
+const GOAL_PATTERN = [
+  "clear",
+  "collect",
+  "clear",
+  "moves",
+  "collect",
+  "rescue",
+  "clear",
+  "moves",
+  "collect",
+  "combo",
+];
+
+const CHAPTER_COLLECT_ANIMALS = [
+  "animal_04",
+  "animal_01",
+  "animal_05",
+  "animal_02",
+  "animal_06",
+  "animal_10",
+  "animal_09",
+  "animal_11",
+];
+
+export const GOAL_INTRO_TIPS = {
+  collect: "新目標【收集型】：只要消掉上方指定的動物數量就過關！其他動物消了也只計分並打開路線～",
+  moves: "新目標【限步型】：本關不倒數計時，但步數有限！善用道具——使用道具不扣步數喔！",
+  rescue: "新目標【解救型】：被泡泡困住的萌寵無法直接點選！消除上下左右相鄰的磚就能破裂解救，全部解救過關！",
+  combo: "綜合關卡【收集＋計時】：在倒數時間內收集指定數量的萌寵並擊退魔王即可通關！",
+};
+
+export function getLevelGoal(level, cfg, mode = "timed") {
+  if (cfg?.isTutorial) {
+    return { type: "clear", label: "引導練習", shortLabel: "練習", icon: "🎓", targetCount: 0, moveLimit: 0, introTip: "" };
+  }
+  if (mode === "zen" || mode === "daily" || mode === "challenge") {
+    return { type: "clear", label: "全部消完", shortLabel: "消完", icon: "✨", targetCount: 0, moveLimit: 0, introTip: "" };
+  }
+  if (mode === "move") {
+    const ml = cfg?.moveLimit || 32;
+    return { type: "moves", label: `限 ${ml} 步消完`, shortLabel: `限${ml}步`, icon: "👣", targetCount: 0, moveLimit: ml, introTip: GOAL_INTRO_TIPS.moves };
+  }
+
+  const safeLv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+  const slot = (safeLv - 1) % 10;
+  const type = GOAL_PATTERN[slot];
+
+  if (type === "clear") {
+    return { type: "clear", label: "全部消完", shortLabel: "消完", icon: "✨", targetCount: 0, moveLimit: 0, introTip: "" };
+  }
+
+  if (type === "moves") {
+    const stonePairs = cfg?.stonePairs || 0;
+    const rows = cfg?.rows || 6;
+    const cols = cfg?.cols || 6;
+    const props = (cfg?.bombPropCount || 0) + (cfg?.starPropCount || 0) + (cfg?.randomUtilityProps || 0);
+    const pairs = Math.max(6, Math.floor((rows * cols - stonePairs * 2 - props) / 2));
+    const moveLimit = pairs + 12;
+    return {
+      type: "moves",
+      label: `限 ${moveLimit} 步消完`,
+      shortLabel: `限${moveLimit}步`,
+      icon: "👣",
+      targetCount: 0,
+      moveLimit,
+      introTip: GOAL_INTRO_TIPS.moves,
+    };
+  }
+
+  if (type === "rescue") {
+    const targetCount = Math.min(12, Math.max(6, cfg?.bubbleCount || 8));
+    return {
+      type: "rescue",
+      label: `解救 ${targetCount} 隻泡泡萌寵`,
+      shortLabel: `救${targetCount}🫧`,
+      icon: "🫧",
+      targetCount,
+      moveLimit: 0,
+      introTip: GOAL_INTRO_TIPS.rescue,
+    };
+  }
+
+  const fixedMap = {
+    2: "animal_04",  // 1-2 小鴨
+    5: "animal_01",  // 1-5 橘貓
+    9: "animal_05",  // 1-9 小豬
+    10: "animal_02", // 1-10 小獅子
+  };
+  let targetType = fixedMap[safeLv];
+  if (!targetType) {
+    const maxIdx = Math.min(ANIMALS.length, Math.max(1, cfg?.animalTypes || 6));
+    const pool = CHAPTER_COLLECT_ANIMALS.filter((tp) => {
+      const idx = ANIMALS.findIndex((a) => a.type === tp);
+      return idx >= 0 && idx < maxIdx;
+    });
+    targetType = pool[(safeLv + slot) % pool.length] || ANIMALS[0].type;
+  }
+  const meta = ANIMAL_MAP[targetType] || ANIMALS[0];
+  const baseCount = type === "combo" ? 8 : safeLv <= 3 ? 6 : safeLv <= 6 ? 8 : 10;
+  const targetCount = baseCount % 2 === 0 ? baseCount : baseCount + 1;
+
+  return {
+    type,
+    targetType,
+    targetName: meta.name,
+    targetEmoji: meta.emoji,
+    targetCount,
+    moveLimit: 0,
+    icon: type === "combo" ? "👑" : meta.emoji,
+    label:
+      type === "combo"
+        ? `限時收集 ${targetCount} 隻${meta.name}`
+        : `收集 ${targetCount} 隻${meta.name}`,
+    shortLabel:
+      type === "combo"
+        ? `限時${meta.emoji}${targetCount}`
+        : `收${meta.emoji}${targetCount}`,
+    introTip: GOAL_INTRO_TIPS[type],
+  };
+}
+
+/**
  * 計算目前關卡與模式的星級門檻文字，供 HUD 與選關畫面顯示
  */
 export function getStarThresholds(cfg, mode) {
@@ -533,7 +660,8 @@ export function getStarThresholds(cfg, mode) {
       threeSec: 0,
     };
   }
-  if (mode === "move") {
+  const goalType = cfg?.goal?.type;
+  if (mode === "move" || goalType === "moves") {
     return {
       twoLabel: "剩2步",
       threeLabel: "剩6步",
@@ -551,8 +679,9 @@ export function getStarThresholds(cfg, mode) {
       threeSec: 0,
     };
   }
+  const threeRatio = goalType === "collect" ? 0.45 : 0.4;
   const t2 = Math.ceil((cfg.timeLimit || 90) * 0.2);
-  const t3 = Math.ceil((cfg.timeLimit || 90) * 0.4);
+  const t3 = Math.ceil((cfg.timeLimit || 90) * threeRatio);
   return {
     twoLabel: `剩${t2}s`,
     threeLabel: `剩${t3}s`,

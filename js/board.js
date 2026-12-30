@@ -219,10 +219,17 @@ export function generateBoard(levelConfig) {
     }
   }
 
-  // 2. 其餘格數填滿成對動物
+  // 2. 其餘格數填滿成對動物（若為收集／綜合關卡，強制確保目標動物數量足夠通關！）
   const animalPairsNeeded = totalPairs - safeWildcardPairs;
   const pairTypes = [];
-  for (let i = 0; i < animalPairsNeeded; i++) {
+  const goal = levelConfig.goal;
+  if ((goal?.type === "collect" || goal?.type === "combo") && goal.targetType) {
+    const guaranteedPairs = Math.min(animalPairsNeeded, Math.ceil((goal.targetCount || 6) / 2));
+    for (let i = 0; i < guaranteedPairs; i++) {
+      pairTypes.push(goal.targetType);
+    }
+  }
+  for (let i = pairTypes.length; i < animalPairsNeeded; i++) {
     if (i < selectedAnimals.length) {
       pairTypes.push(selectedAnimals[i].type);
     } else {
@@ -325,7 +332,10 @@ export function generateBoard(levelConfig) {
   let lockReductionLeft = bubblePopBonus;
   const effCookieCount = Math.max(0, cookieCount - Math.min(cookieCount, lockReductionLeft));
   lockReductionLeft = Math.max(0, lockReductionLeft - Math.min(cookieCount, lockReductionLeft));
-  const effBubbleCount = Math.max(0, bubbleCount - lockReductionLeft);
+  const effBubbleCount = Math.max(
+    0,
+    Math.max(bubbleCount, goal?.type === "rescue" ? goal.targetCount || 6 : 0) - lockReductionLeft
+  );
 
   let candIdx = 0;
   let cookiesPlaced = 0;
@@ -385,6 +395,31 @@ export function generateBoard(levelConfig) {
   }
 
   return grid;
+}
+
+/**
+ * 統計場上目前指定動物數量或被泡泡困住的動物數量（供收集／解救型目標精準判定）
+ */
+export function countBoardType(paddedGrid, targetType) {
+  let count = 0;
+  for (let r = 1; r < paddedGrid.length - 1; r++) {
+    for (let c = 1; c < paddedGrid[0].length - 1; c++) {
+      const t = paddedGrid[r][c];
+      if (t && !t.isObstacle && !t.isProp && t.type === targetType) count++;
+    }
+  }
+  return count;
+}
+
+export function countLockedBubbles(paddedGrid) {
+  let count = 0;
+  for (let r = 1; r < paddedGrid.length - 1; r++) {
+    for (let c = 1; c < paddedGrid[0].length - 1; c++) {
+      const t = paddedGrid[r][c];
+      if (t && !t.isObstacle && !t.isProp && t.locked) count++;
+    }
+  }
+  return count;
 }
 
 /**

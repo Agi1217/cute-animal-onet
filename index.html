@@ -78,6 +78,7 @@
         </div>
         <div id="status-chips" class="status-chips">
           <span id="season-chip" class="status-chip">🌸 春</span>
+          <span id="goal-hud-chip" class="status-chip chip-goal">✨ 剩 36 張</span>
           <span id="gravity-chip" class="status-chip">靜態</span>
           <span id="star-threshold-chip" class="status-chip chip-stars">★★剩36s ★★★剩72s</span>
           <span id="hero-chip" class="status-chip chip-hero hidden" title="本關幸運主角技">🐳 0/3</span>
@@ -144,6 +145,17 @@
       </div>
 
       <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- 每關開始前大字顯示本關目標橫幅 -->
+      <div id="goal-intro-overlay" class="goal-intro-overlay hidden" role="dialog" aria-live="polite">
+        <div class="goal-intro-card">
+          <div id="goal-intro-badge" class="goal-intro-badge">第 1-1 關 目標</div>
+          <div id="goal-intro-icon" class="goal-intro-icon">✨</div>
+          <div id="goal-intro-title" class="goal-intro-title">全部消完</div>
+          <p id="goal-intro-tip" class="goal-intro-tip hidden"></p>
+          <button id="btn-goal-intro-go" class="primary-cta goal-intro-go" type="button">開始挑戰 ▶</button>
+        </div>
+      </div>
     </main>
 
     <!-- 底部拇指道具列 -->

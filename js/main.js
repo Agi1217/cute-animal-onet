@@ -23,6 +23,7 @@ import {
   TILE_SKINS,
   WILDCARD_TYPE,
   getLevelConfig,
+  getLevelGoal,
   getStarThresholds,
   getTodaySeedInfo,
 } from "./config.js";
@@ -31,6 +32,8 @@ import { buildTutorialLevel1, buildTutorialLevel2 } from "./tutorial.js";
 import { computeWorldProgress, formatStageCode, renderWorldMap } from "./worldmap.js";
 import {
   applyGravity,
+  countBoardType,
+  countLockedBubbles,
   countRemainingTiles,
   ensureBoardParity,
   generateBoard,
@@ -86,6 +89,13 @@ class CuteOnetGame {
       feverTrack: document.getElementById("fever-track"),
       feverFill: document.getElementById("fever-fill"),
       seasonChip: document.getElementById("season-chip"),
+      goalHudChip: document.getElementById("goal-hud-chip"),
+      goalIntroOverlay: document.getElementById("goal-intro-overlay"),
+      goalIntroBadge: document.getElementById("goal-intro-badge"),
+      goalIntroIcon: document.getElementById("goal-intro-icon"),
+      goalIntroTitle: document.getElementById("goal-intro-title"),
+      goalIntroTip: document.getElementById("goal-intro-tip"),
+      btnGoalIntroGo: document.getElementById("btn-goal-intro-go"),
       gravityChip: document.getElementById("gravity-chip"),
       starThresholdChip: document.getElementById("star-threshold-chip"),
       heroChip: document.getElementById("hero-chip"),
@@ -254,6 +264,7 @@ class CuteOnetGame {
     this.levelStars = this.loadJson(STORAGE_KEYS.levelStars, {});
     this.dailyRecord = this.loadJson(STORAGE_KEYS.dailyRecord, {});
     this.bondsFound = this.loadJson(STORAGE_KEYS.bondsFound, {});
+    this.seenGoalTypes = this.loadJson(STORAGE_KEYS.seenGoalTypes, {});
     this.ownedRanch = this.loadJsonArray(STORAGE_KEYS.ownedRanch, []);
     this.ownedLasers = this.loadJsonArray(STORAGE_KEYS.ownedLasers, ["classic"]);
     this.ownedTileSkins = this.loadJsonArray(STORAGE_KEYS.ownedTileSkins, ["porcelain"]);
@@ -316,6 +327,10 @@ class CuteOnetGame {
     // 主角技與 Boss
     this.activeHero = null;
     this.heroProgress = 0;
+    this.activeGoal = null;
+    this.goalProgress = 0;
+    this.goalTotal = 0;
+    this.goalIntroOpen = false;
     this.bossMaxPairs = 0;
     this.bossPairsLeft = 0;
     this.bossActionCounter = 0;
@@ -864,9 +879,17 @@ class CuteOnetGame {
         this.advanceToNextLevel();
       }
     });
+    this.dom.btnGoalIntroGo?.addEventListener("click", () => this.dismissGoalIntro());
+    this.dom.goalIntroOverlay?.addEventListener("click", (e) => {
+      if (e.target === this.dom.goalIntroOverlay) this.dismissGoalIntro();
+    });
     this.dom.btnRetry.addEventListener("click", () => {
       this.audio.playSelect();
-      this.startNewGame();
+      if (this.getEffectiveMode() === "timed" && !this.challengeInfo) {
+        this.startAtLevel(this.level);
+      } else {
+        this.startNewGame();
+      }
     });
     this.dom.btnOverHome.addEventListener("click", () => {
       this.challengeInfo = null;
@@ -1344,9 +1367,27 @@ class CuteOnetGame {
       this.challengeInfo?.seed ?? null
     );
     this.levelConfig.bubblePopBonus = (this.perks.bubble_pop || 0) * 2;
+    this.activeGoal = getLevelGoal(levelNum, this.levelConfig, mode);
+    this.levelConfig.goal = this.activeGoal;
     this.applySeason(this.levelConfig.season);
 
     this.grid = generateBoard(this.levelConfig);
+    this.goalProgress = 0;
+    if (this.activeGoal.type === "rescue") {
+      this.goalTotal = countLockedBubbles(this.grid);
+      this.activeGoal.targetCount = this.goalTotal;
+      this.activeGoal.label = `解救 ${this.goalTotal} 隻泡泡萌寵`;
+    } else if (this.activeGoal.type === "collect" || this.activeGoal.type === "combo") {
+      const available = countBoardType(this.grid, this.activeGoal.targetType);
+      this.goalTotal = Math.max(2, Math.min(this.activeGoal.targetCount, available));
+      this.activeGoal.targetCount = this.goalTotal;
+      this.activeGoal.label =
+        this.activeGoal.type === "combo"
+          ? `限時收集 ${this.goalTotal} 隻${this.activeGoal.targetName}`
+          : `收集 ${this.goalTotal} 隻${this.activeGoal.targetName}`;
+    } else {
+      this.goalTotal = 0;
+    }
     this.activeHero = this.pickLevelHero();
     this.heroProgress = 0;
 
@@ -1375,7 +1416,10 @@ class CuteOnetGame {
 
     this.timeLimit = this.levelConfig.timeLimit;
     this.timeLeft = this.levelConfig.timeLimit;
-    this.moveLimit = this.levelConfig.moveLimit || totalPairs + 6;
+    this.moveLimit =
+      this.activeGoal?.type === "moves"
+        ? this.activeGoal.moveLimit
+        : this.levelConfig.moveLimit || totalPairs + 6;
     this.movesLeft = this.moveLimit;
     this.elapsedDailySec = 0;
     this.pendingFeverAutoBlast = false;
@@ -1399,6 +1443,7 @@ class CuteOnetGame {
     this.renderFullBoard();
     this.updateHUD();
     this.updatePowerupUI();
+    this.showGoalIntro(this.activeGoal);
 
     if (this.levelConfig.isChallenge) {
       this.showToast(`🏆 好友挑戰開始！道具已重置，超越 ${this.challengeInfo.target.toLocaleString()} 分！`);
@@ -1435,6 +1480,51 @@ class CuteOnetGame {
   }
 
   // ==================== 雙關互動教學控制器 ====================
+
+  isMovesGoal() {
+    return this.getEffectiveMode() === "move" || this.activeGoal?.type === "moves";
+  }
+
+  isNoTimerActive() {
+    return this.getEffectiveMode() === "zen" || this.isMovesGoal() || Boolean(this.levelConfig?.isTutorial);
+  }
+
+  showGoalIntro(goal) {
+    if (!goal || !this.dom.goalIntroOverlay || this.levelConfig?.isTutorial) return;
+    const isNewGoalType = Boolean(goal.introTip && !this.seenGoalTypes[goal.type]);
+    this.dom.goalIntroBadge.textContent =
+      this.levelConfig.isDaily
+        ? "今日挑戰 目標"
+        : this.levelConfig.isChallenge
+          ? "好友挑戰 目標"
+          : `第 ${formatStageCode(this.level)} 關 目標`;
+    this.dom.goalIntroIcon.textContent = goal.icon || "🎯";
+    this.dom.goalIntroTitle.textContent = goal.label || "全部消完";
+
+    if (isNewGoalType) {
+      this.dom.goalIntroTip.textContent = goal.introTip;
+      this.dom.goalIntroTip.classList.remove("hidden");
+      this.seenGoalTypes[goal.type] = true;
+      this.saveJson(STORAGE_KEYS.seenGoalTypes, this.seenGoalTypes);
+    } else {
+      this.dom.goalIntroTip.classList.add("hidden");
+    }
+
+    this.goalIntroOpen = true;
+    this.dom.goalIntroOverlay.classList.remove("hidden");
+    if (!isNewGoalType) {
+      this.scheduleTask(() => {
+        if (this.goalIntroOpen) this.dismissGoalIntro();
+      }, 2200);
+    }
+  }
+
+  dismissGoalIntro() {
+    if (!this.goalIntroOpen) return;
+    this.goalIntroOpen = false;
+    this.dom.goalIntroOverlay?.classList.add("hidden");
+    this.lastActionTime = performance.now();
+  }
 
   startTutorial(stage = 1) {
     this.sessionToken++;
@@ -1486,6 +1576,7 @@ class CuteOnetGame {
     this.renderFullBoard();
     this.updateHUD();
     this.updatePowerupUI();
+    this.showGoalIntro(this.activeGoal);
     this.applyTutorialCoachUI();
     this.audio.startBgm(stage === 2 ? 1 : 0);
   }
@@ -1494,6 +1585,8 @@ class CuteOnetGame {
     this.tutorialStage = 0;
     this.tutorialSteps = [];
     this.tutorialStepIdx = 0;
+    this.goalIntroOpen = false;
+    this.dom.goalIntroOverlay?.classList.add("hidden");
     this.dom.tutorialCoach?.classList.add("hidden");
     this.dom.boardGrid.classList.remove("tut-dim");
     document.querySelectorAll(".tut-focus").forEach((el) => el.classList.remove("tut-focus"));
@@ -1730,22 +1823,28 @@ class CuteOnetGame {
     }
 
     const extraBonus =
-      mode === "move"
+      this.isMovesGoal()
         ? Math.max(0, this.movesLeft) * 120
         : mode === "zen"
           ? 0
           : Math.max(0, Math.round(this.timeLeft) * SCORE_CONFIG.timeBonusPerSec);
     this.score += extraBonus;
 
-    // 計算星等與發放星幣
+    // 計算星等（依本關目標完成度/效率，確保彈窗與地圖星級完全一致）
     let stars = 1;
-    if (mode === "move") {
+    const goalType = this.activeGoal?.type || "clear";
+    if (this.isMovesGoal()) {
       stars = this.movesLeft >= 6 ? 3 : this.movesLeft >= 2 ? 2 : 1;
     } else if (mode === "zen") {
       stars = this.maxComboLevel >= 5 ? 3 : this.maxComboLevel >= 3 ? 2 : 1;
     } else {
       const ratio = this.timeLimit > 0 ? this.timeLeft / this.timeLimit : 0;
-      stars = ratio >= 0.4 || this.maxComboLevel >= 5 ? 3 : ratio >= 0.2 ? 2 : 1;
+      const threeNeed = goalType === "collect" ? 0.45 : 0.4;
+      stars = ratio >= threeNeed || this.maxComboLevel >= (goalType === "clear" || goalType === "combo" ? 5 : 4)
+        ? 3
+        : ratio >= 0.2
+          ? 2
+          : 1;
     }
 
     const coinsEarned = stars + (isBonus ? 3 : 0) + (isBoss ? 10 : 0);
@@ -1800,7 +1899,7 @@ class CuteOnetGame {
           : `第 ${formatStageCode(this.level)} 關 完成`;
     this.dom.clearScore.textContent = this.levelScore.toLocaleString();
     this.dom.clearBonus.textContent =
-      mode === "zen" ? "放空模式" : mode === "move" ? `剩${this.movesLeft}步 +${extraBonus}` : `+${extraBonus.toLocaleString()}`;
+      mode === "zen" ? "放空模式" : this.isMovesGoal() ? `剩${this.movesLeft}步 +${extraBonus}` : `+${extraBonus.toLocaleString()}`;
     this.dom.clearCombo.textContent = `x${this.maxComboLevel}`;
     this.dom.clearCoins.textContent = `+${coinsEarned}⭐`;
 
@@ -2003,7 +2102,7 @@ class CuteOnetGame {
       const dtMs = Math.min(100, Math.max(0, now - this.lastFrameTs));
       this.lastFrameTs = now;
 
-      if (this.state === "playing") {
+      if (this.state === "playing" && !this.goalIntroOpen) {
         let dirtyHud = false;
         const mode = this.getEffectiveMode();
 
@@ -2015,7 +2114,7 @@ class CuteOnetGame {
         if (this.freezeLeftMs > 0) {
           this.freezeLeftMs = Math.max(0, this.freezeLeftMs - dtMs);
           dirtyHud = true;
-        } else if (mode !== "zen" && mode !== "move") {
+        } else if (!this.isNoTimerActive()) {
           this.timeLeft = Math.max(0, this.timeLeft - dtMs / 1000);
           if (this.levelConfig.isDaily) this.elapsedDailySec += dtMs / 1000;
           dirtyHud = true;
@@ -2627,7 +2726,7 @@ class CuteOnetGame {
 
     const path = findPath(this.grid, prev, { r, c }, this.levelConfig.portalRow || 0);
     if (path) {
-      if (this.getEffectiveMode() === "move") {
+      if (this.isMovesGoal()) {
         this.movesLeft = Math.max(0, this.movesLeft - 1);
       }
       this.executeMatch(prev, { r, c }, path, false, false);
@@ -2639,8 +2738,8 @@ class CuteOnetGame {
       this.selectedPos = { r, c };
       this.getTileElementByPos(r, c)?.classList.add("selected");
 
-      // 限步益智模式：失誤配對消耗 1 步
-      if (this.getEffectiveMode() === "move") {
+      // 限步模式／限步關卡：失誤配對消耗 1 步（道具不扣步）
+      if (this.isMovesGoal()) {
         this.movesLeft = Math.max(0, this.movesLeft - 1);
         this.updateHUD();
         if (this.movesLeft <= 0) {
@@ -2679,6 +2778,10 @@ class CuteOnetGame {
           : WILDCARD_TYPE;
     if (tileA.type !== WILDCARD_TYPE) this.recordAnimalCleared(tileA.type);
     if (tileB.type !== WILDCARD_TYPE) this.recordAnimalCleared(tileB.type);
+    if (this.activeGoal?.type === "collect" || this.activeGoal?.type === "combo") {
+      if (tileA.type === this.activeGoal.targetType) this.goalProgress++;
+      if (tileB.type === this.activeGoal.targetType) this.goalProgress++;
+    }
 
     // 連擊計算
     const now = performance.now();
@@ -2935,6 +3038,25 @@ class CuteOnetGame {
     this.renderFullBoard(movedIds);
 
     const remaining = countRemainingTiles(this.grid);
+    if (this.activeGoal?.type === "rescue") {
+      this.goalProgress = Math.max(0, this.goalTotal - countLockedBubbles(this.grid));
+      if (this.goalTotal > 0 && this.goalProgress >= this.goalTotal) {
+        this.updateHUD();
+        this.showToast("🎉 泡泡萌寵全部解救成功！");
+        this.autoFinishing = false;
+        this.triggerLevelClear();
+        return;
+      }
+    } else if (this.activeGoal?.type === "collect" || this.activeGoal?.type === "combo") {
+      if (this.goalTotal > 0 && this.goalProgress >= this.goalTotal) {
+        this.updateHUD();
+        this.showToast(`🎉 目標達成！收集 ${this.goalTotal} 隻${this.activeGoal.targetName}！`);
+        this.autoFinishing = false;
+        this.triggerLevelClear();
+        return;
+      }
+    }
+
     if (remaining === 0) {
       // 若盤面已無動物，僅剩未使用的小炸彈/許願流星，自動華麗收尾通關！
       const { rows, cols } = this.levelConfig;
@@ -2972,8 +3094,8 @@ class CuteOnetGame {
       }
     }
 
-    // 限步模式：沒步數但還有牌 -> 結束
-    if (this.getEffectiveMode() === "move" && this.movesLeft <= 0) {
+    // 限步關卡／限步模式：沒步數但還有牌 -> 結束
+    if (this.isMovesGoal() && this.movesLeft <= 0) {
       this.triggerGameOver("moves");
       return;
     }
@@ -3092,6 +3214,12 @@ class CuteOnetGame {
       }
       if (tile.bombSec > 0) defusedBomb = true;
       if (tile.type !== WILDCARD_TYPE) this.recordAnimalCleared(tile.type);
+      if (
+        (this.activeGoal?.type === "collect" || this.activeGoal?.type === "combo") &&
+        tile.type === this.activeGoal.targetType
+      ) {
+        this.goalProgress++;
+      }
       gained += 60;
     }
 
@@ -3318,6 +3446,12 @@ class CuteOnetGame {
       }
       if (tile.bombSec > 0) defusedBomb = true;
       if (tile.type !== WILDCARD_TYPE) this.recordAnimalCleared(tile.type);
+      if (
+        (this.activeGoal?.type === "collect" || this.activeGoal?.type === "combo") &&
+        tile.type === this.activeGoal.targetType
+      ) {
+        this.goalProgress++;
+      }
       gained += 90;
     }
 
@@ -3559,10 +3693,7 @@ class CuteOnetGame {
       return;
     }
 
-    if (this.getEffectiveMode() === "move") {
-      this.movesLeft = Math.max(0, this.movesLeft - 1);
-    }
-
+    // 使用道具不扣步數！
     this.powerups.shuffle--;
     this.updatePowerupUI();
     this.selectedPos = null;
@@ -3679,6 +3810,24 @@ class CuteOnetGame {
     const th = getStarThresholds(this.levelConfig, this.getEffectiveMode());
     this.dom.starThresholdChip.textContent = th.shortText;
 
+    // 常駐目標進度徽章
+    if (this.dom.goalHudChip) {
+      if (isTutorial) {
+        this.dom.goalHudChip.textContent = "🎓 教學練習";
+      } else if (this.activeGoal?.type === "collect" || this.activeGoal?.type === "combo") {
+        const cur = Math.min(this.goalTotal, this.goalProgress);
+        this.dom.goalHudChip.textContent = `${this.activeGoal.targetEmoji} ${cur}/${this.goalTotal}`;
+      } else if (this.activeGoal?.type === "rescue") {
+        const cur = Math.min(this.goalTotal, this.goalProgress);
+        this.dom.goalHudChip.textContent = `🫧 已救 ${cur}/${this.goalTotal}`;
+      } else if (this.activeGoal?.type === "moves") {
+        this.dom.goalHudChip.textContent = `👣 剩 ${this.movesLeft} 步`;
+      } else {
+        const left = this.grid ? countRemainingTiles(this.grid) : 0;
+        this.dom.goalHudChip.textContent = `✨ 剩 ${left} 張`;
+      }
+    }
+
     // Boss 血條
     this.dom.bossBanner.classList.toggle("hidden", !isBoss || this.state !== "playing");
     if (isBoss && this.bossMaxPairs > 0) {
@@ -3745,7 +3894,7 @@ class CuteOnetGame {
       this.dom.timerIcon.textContent = "🌿";
       this.dom.timerText.textContent = "放空模式";
       this.urgentNotified = false;
-    } else if (mode === "move") {
+    } else if (this.isMovesGoal()) {
       const ratio = this.moveLimit > 0 ? Math.max(0, Math.min(1, this.movesLeft / this.moveLimit)) : 0;
       const isDanger = this.movesLeft <= 5;
       isUrgent = this.state === "playing" && this.movesLeft <= 5 && this.movesLeft > 0;
@@ -3808,10 +3957,7 @@ class CuteOnetGame {
   }
 
   updatePowerupUI() {
-    const noTimer =
-      this.getEffectiveMode() === "zen" ||
-      this.getEffectiveMode() === "move" ||
-      Boolean(this.levelConfig?.isTutorial);
+    const noTimer = this.isNoTimerActive();
     // 底部 4 大道具列全程維持 4 格一致，不隱藏、不縮減、不跳版面
     this.dom.btnFreeze.classList.remove("hidden");
     this.dom.bottomDock.classList.remove("no-freeze");
