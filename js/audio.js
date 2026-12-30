@@ -1034,6 +1034,20 @@ export class AudioEngine {
     });
   }
 
+  // 過關星星逐顆登場榮耀音效（第 1→2→3 顆音高攀升＋閃耀泛音）
+  playStarAward(starIndex = 1) {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const freqs = [587.33, 783.99, 1046.5];
+    const base = freqs[Math.min(2, Math.max(0, starIndex - 1))];
+    this.sfxGlide("triangle", base * 0.96, base, t, 0.24, 0.28);
+    this.sfxGlide("sine", base * 2, base * 2.02, t + 0.03, 0.22, 0.16);
+    if (starIndex >= 3) {
+      this.sfxGlide("triangle", 1318.51, 1567.98, t + 0.07, 0.3, 0.22);
+      this.sfxNoiseBurst(t + 0.02, 0.18, 0.06, 4800, 2.0, "bandpass");
+    }
+  }
+
   // 過關慶祝音效
   playClear() {
     if (this.sfxMuted || !this.ctx || !this.sfxGain) return;

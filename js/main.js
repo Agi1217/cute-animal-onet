@@ -187,6 +187,8 @@ class CuteOnetGame {
       btnHome: document.getElementById("btn-home"),
 
       // Clear + Blessings
+      clearConfettiLayer: document.getElementById("clear-confetti-layer"),
+      clearHonorRibbon: document.getElementById("clear-honor-ribbon"),
       clearStars: document.getElementById("clear-stars"),
       clearTitle: document.getElementById("clear-title"),
       clearSubtitle: document.getElementById("clear-subtitle"),
@@ -1687,7 +1689,16 @@ class CuteOnetGame {
     this.updateRecords();
     this.updateHUD();
 
-    this.dom.clearStars.textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
+    this.dom.clearStars.innerHTML = "";
+    this.dom.clearHonorRibbon?.classList.add("hidden");
+    const starSlots = [];
+    for (let i = 0; i < 3; i++) {
+      const slot = document.createElement("span");
+      slot.className = `clear-star-slot ${i === 1 ? "center-star" : ""}`;
+      slot.textContent = "☆";
+      this.dom.clearStars.appendChild(slot);
+      starSlots.push(slot);
+    }
     this.dom.clearTitle.textContent = isChallenge
       ? this.score >= this.challengeInfo.target
         ? "挑戰成功！你贏囉 🏆"
@@ -1738,11 +1749,91 @@ class CuteOnetGame {
       this.dom.btnNextLevel.classList.add("hidden");
     }
 
-    if (isFinalClear && clearStory) {
-      this.playStory(clearStory, () => this.setScreenOverlay("cleared"));
-    } else {
+    const launchClearCelebration = () => {
       this.setScreenOverlay("cleared");
+      this.spawnClearConfetti();
+      this.animateClearStars(starSlots, stars);
+    };
+
+    if (isFinalClear && clearStory) {
+      this.playStory(clearStory, launchClearCelebration);
+    } else {
+      launchClearCelebration();
     }
+  }
+
+  /**
+   * 過關畫面彩色紙花 & 閃耀星辰瀑布
+   */
+  spawnClearConfetti() {
+    const layer = this.dom.clearConfettiLayer;
+    if (!layer) return;
+    layer.innerHTML = "";
+    const colors = ["#ff6fb5", "#fde047", "#38bdf8", "#6ee7b7", "#c494ff", "#fb923c", "#ffffff"];
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 34; i++) {
+      const piece = document.createElement("span");
+      const isStar = i % 5 === 0;
+      piece.className = `clear-confetti-piece ${isStar ? "star-piece" : ""}`;
+      piece.style.left = `${Math.random() * 98}%`;
+      if (isStar) {
+        piece.textContent = i % 10 === 0 ? "✨" : "⭐";
+      } else {
+        const w = 7 + Math.random() * 7;
+        piece.style.width = `${w}px`;
+        piece.style.height = `${w * (1.2 + Math.random() * 0.9)}px`;
+        piece.style.background = colors[i % colors.length];
+      }
+      piece.style.setProperty("--cx", `${(Math.random() - 0.5) * 140}px`);
+      piece.style.setProperty("--crot", `${(Math.random() < 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
+      piece.style.animationDuration = `${2.2 + Math.random() * 2.1}s`;
+      piece.style.animationDelay = `${Math.random() * 1.1}s`;
+      frag.appendChild(piece);
+    }
+    layer.appendChild(frag);
+  }
+
+  /**
+   * 過關星星一顆一顆震撼登場＋金色光環爆發＋遞增榮耀音效！
+   */
+  animateClearStars(starSlots, earnedCount) {
+    starSlots.forEach((slot, idx) => {
+      const num = idx + 1;
+      if (num <= earnedCount) {
+        this.scheduleTask(() => {
+          if (this.state !== "cleared") return;
+          slot.textContent = "⭐";
+          slot.classList.add("earned");
+
+          // 金色光環衝擊波
+          const ring = document.createElement("span");
+          ring.className = "star-burst-ring";
+          slot.appendChild(ring);
+          setTimeout(() => ring.remove(), 600);
+
+          // 6 顆放射狀閃亮星塵
+          for (let k = 0; k < 6; k++) {
+            const ang = (Math.PI * 2 * k) / 6;
+            const spark = document.createElement("span");
+            spark.className = "star-spark-dot";
+            spark.style.setProperty("--sx", `${Math.round(Math.cos(ang) * 44)}px`);
+            spark.style.setProperty("--sy", `${Math.round(Math.sin(ang) * 44)}px`);
+            slot.appendChild(spark);
+            setTimeout(() => spark.remove(), 620);
+          }
+
+          this.audio.playStarAward(num);
+          this.vibrate(num === 3 ? [25, 25, 40] : 22);
+
+          if (num === 3 && earnedCount === 3) {
+            this.dom.clearHonorRibbon?.classList.remove("hidden");
+            this.effects.spawnConfettiBurst();
+          }
+        }, 260 + idx * 380);
+      } else {
+        slot.classList.add("empty-dim");
+      }
+    });
   }
 
   renderBlessingChoices() {
