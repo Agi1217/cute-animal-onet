@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#bfe9ff" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./assets/animals/animal_10.png" />
   <title>萌寵連連看 Cute Animal Onet</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
@@ -85,6 +87,7 @@
           <span id="ghost-chip" class="status-chip chip-ghost hidden">目標 0</span>
           <span id="fever-chip" class="status-chip chip-fever hidden">FEVER ×2</span>
           <span id="freeze-chip" class="status-chip chip-freeze hidden">冰凍 10s</span>
+          <span id="streak-chip" class="status-chip chip-streak hidden">🔥 連勝×2</span>
         </div>
       </div>
 
@@ -94,7 +97,10 @@
           <span id="score-value" class="score-num">0</span>
         </div>
         <div id="combo-badge" class="combo-badge hidden" aria-live="polite">
-          Combo <span id="combo-value">x1</span>
+          <span>Combo <span id="combo-value">x1</span></span>
+          <div id="combo-fuse-track" class="combo-fuse-track">
+            <div id="combo-fuse-fill" class="combo-fuse-fill"></div>
+          </div>
         </div>
       </div>
     </header>
@@ -299,7 +305,8 @@
 
           <div class="quick-audio-row">
             <button id="btn-open-tutorial" class="mini-pill-btn tut-pill" type="button">🎓 教學</button>
-            <button id="btn-open-quests" class="mini-pill-btn quest-pill" type="button">📋 任務 <span id="quest-dot" class="quest-dot hidden"></span></button>
+            <button id="btn-open-quests" class="mini-pill-btn quest-pill" type="button">📋 每日 <span id="quest-dot" class="quest-dot hidden"></span></button>
+            <button id="btn-open-partner" class="mini-pill-btn partner-pill" type="button">🐾 夥伴</button>
             <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
             <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗺 地圖</button>
             <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>
@@ -475,6 +482,7 @@
           <span class="wmap-prog-label">冒險進度</span>
           <span id="wmap-prog-text" class="wmap-prog-text">已通關 0 / 100 關</span>
         </div>
+        <button id="btn-map-unstar" class="wmap-header-btn unstar-btn" type="button" title="定位未滿三星關卡">☆ 未滿3★</button>
         <button id="btn-map-play-next" class="primary-cta wmap-play-btn" type="button">挑戰 1-1 ▶</button>
       </footer>
     </section>
@@ -519,9 +527,13 @@
         <div class="story-bubble" id="story-bubble">
           <span id="story-speaker-badge" class="story-speaker-badge">柴犬</span>
           <p id="story-text" class="story-text"></p>
+          <div id="story-choices" class="story-choices hidden">
+            <div id="story-choice-prompt" class="story-choice-prompt"></div>
+            <div id="story-choice-btns" class="story-choice-btns"></div>
+          </div>
           <div class="story-footer-row">
             <span id="story-progress" class="story-progress">1 / 3</span>
-            <span class="story-next-cue">點擊繼續 ▾</span>
+            <span id="story-next-cue" class="story-next-cue">點擊繼續 ▾</span>
           </div>
         </div>
       </div>
@@ -569,16 +581,58 @@
       </div>
     </section>
 
-    <!-- ============ 每日 3 小任務 + 寶箱 Overlay ============ -->
+    <!-- ============ 每日任務 / 7日簽到 / 成就勳章 Overlay ============ -->
     <section id="screen-quests" class="overlay-screen hidden" aria-modal="true" role="dialog">
       <div class="modal-card quests-card">
         <div class="dex-header">
-          <h2 class="modal-title">📋 今日任務</h2>
+          <h2 id="quests-title" class="modal-title">📋 每日福利</h2>
           <span id="quests-date-tag" class="shop-coins-badge">今日</span>
-          <button id="btn-close-quests" class="dex-close-btn" type="button" aria-label="關閉任務">✕</button>
+          <button id="btn-close-quests" class="dex-close-btn" type="button" aria-label="關閉每日福利">✕</button>
         </div>
-        <div id="quests-list" class="quests-list"></div>
-        <button id="btn-claim-chest" class="primary-cta quest-chest-btn" type="button" disabled>🎁 完成 3 任務開啟每日寶箱 (+5⭐ + 道具)</button>
+        <div class="quest-tabs">
+          <button type="button" class="quest-tab active" data-qtab="daily">📋 任務</button>
+          <button type="button" class="quest-tab" data-qtab="login">📅 簽到</button>
+          <button type="button" class="quest-tab" data-qtab="ach">🏅 成就</button>
+        </div>
+        <div id="quests-panel-daily" class="quest-panel">
+          <div id="quests-list" class="quests-list"></div>
+          <button id="btn-claim-chest" class="primary-cta quest-chest-btn" type="button" disabled>🎁 完成 3 任務開啟每日寶箱 (+5⭐ + 道具)</button>
+        </div>
+        <div id="quests-panel-login" class="quest-panel hidden">
+          <p id="login-streak-text" class="modal-subtitle">連續簽到領好禮！</p>
+          <div id="login-grid" class="checkin-grid"></div>
+          <button id="btn-claim-login" class="primary-cta quest-chest-btn" type="button">📅 領取今日簽到獎勵</button>
+        </div>
+        <div id="quests-panel-ach" class="quest-panel hidden">
+          <p id="ach-progress-text" class="modal-subtitle">收集榮耀勳章賺大量星幣！</p>
+          <div id="ach-grid" class="medal-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 出戰夥伴選擇 Overlay（12 位技能萌寵） ============ -->
+    <section id="screen-partner" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card quests-card">
+        <div class="dex-header">
+          <h2 class="modal-title">🐾 出戰夥伴</h2>
+          <button id="btn-close-partner" class="dex-close-btn" type="button" aria-label="關閉夥伴選擇">✕</button>
+        </div>
+        <p class="modal-subtitle">指定你的幸運夥伴，消除該動物 <strong>3 對</strong> 自動發動技能！（不指定則每關隨機）</p>
+        <div id="partner-grid" class="partner-grid"></div>
+        <button id="btn-partner-random" class="secondary-cta" type="button">🎲 改回每關隨機</button>
+      </div>
+    </section>
+
+    <!-- ============ 絕境救場（續命）Overlay ============ -->
+    <section id="screen-revive" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="modal-card compact-card revive-card">
+        <div class="revive-emoji" aria-hidden="true">⏰</div>
+        <h2 id="revive-title" class="modal-title">差一點點就過關囉！</h2>
+        <p id="revive-desc" class="modal-subtitle">立刻救場獲得 +25 秒並破裂 1 顆泡泡！</p>
+        <div class="modal-actions">
+          <button id="btn-revive-go" class="primary-cta" type="button">💖 今日免費救場</button>
+          <button id="btn-revive-skip" class="ghost-cta" type="button">不救了，結束本局</button>
+        </div>
       </div>
     </section>
 

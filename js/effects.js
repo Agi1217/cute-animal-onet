@@ -306,6 +306,58 @@ export class EffectsEngine {
     this.ensureLoop();
   }
 
+  // 道具連鎖引爆電弧跳線
+  spawnChainLink(fromPx, toPx, color = "#facc15") {
+    if (!fromPx || !toPx) return;
+    const midX = (fromPx.x + toPx.x) / 2 + (Math.random() - 0.5) * 26;
+    const midY = (fromPx.y + toPx.y) / 2 + (Math.random() - 0.5) * 26;
+    this.lasers.push({
+      points: [fromPx, { x: midX, y: midY }, toPx],
+      color: "#fff8c5",
+      glowColor: color,
+      skin: "gold",
+      combo: 6,
+      isRainbow: false,
+      width: 6,
+      life: 0,
+      maxLife: 0.38,
+    });
+    this.rings.push({ x: toPx.x, y: toPx.y, radius: 6, maxRadius: 48, color, life: 0, maxLife: 0.32 });
+    this.ensureLoop();
+  }
+
+  // 黃金幸運星幣卡消除爆散金幣
+  spawnGoldenCoinBurst(x, y) {
+    this.rings.push({ x, y, radius: 6, maxRadius: 56, color: "#fbbf24", life: 0, maxLife: 0.38 });
+    for (let i = 0; i < 12; i++) {
+      const ang = (Math.PI * 2 * i) / 12;
+      const spd = 48 + Math.random() * 88;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        size: i % 3 === 0 ? 18 : 6,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        color: i % 2 === 0 ? "#fde047" : "#f59e0b",
+        shape: i % 3 === 0 ? "emoji" : "star",
+        symbol: i % 3 === 0 ? "🪙" : null,
+        gravity: 210,
+        life: 0,
+        maxLife: 0.52 + Math.random() * 0.22,
+      });
+    }
+    this.ensureLoop();
+  }
+
+  // 黃金閃光雙倍配對脈動光環
+  spawnRushHalo(pA, pB) {
+    if (pA) this.rings.push({ x: pA.x, y: pA.y, radius: 12, maxRadius: 46, color: "#facc15", life: 0, maxLife: 0.45 });
+    if (pB) this.rings.push({ x: pB.x, y: pB.y, radius: 12, maxRadius: 46, color: "#facc15", life: 0, maxLife: 0.45 });
+    this.ensureLoop();
+  }
+
   // 小炸彈爆破：火焰衝擊波 + 周圍爆散火花 + 補位閃電弧
   spawnBombExplosion(cx, cy, blastPoints = [], bonusPoints = []) {
     this.rings.push({ x: cx, y: cy, radius: 10, maxRadius: 88, color: "#ff7a2b", life: 0, maxLife: 0.42 });

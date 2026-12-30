@@ -398,3 +398,73 @@ export const STORIES = {
 export function getStoryForLevel(level) {
   return STORIES[level] || null;
 }
+
+const CUSTOM_STORY_CHOICES = {
+  4: {
+    prompt: "你覺得這塊草莓蛋糕該怎麼辦？",
+    options: [
+      { label: "🍰 幫小豬一起保守秘密", reply: "小豬感動到鼻頭又沾到奶油：「下次分你最大那塊草莓！」", bonusText: "＋1 ⭐ 秘密謝禮", coins: 1 },
+      { label: "🐶 幫柴犬重買一塊豪華版", reply: "柴犬開心轉圈圈：「汪汪！你真是全牧場最講義氣的朋友！」", bonusText: "＋5 秒應援時間", extraSec: 5 },
+    ],
+  },
+  8: {
+    prompt: "你要加入橘貓和水豚的發呆大賽嗎？",
+    options: [
+      { label: "🍊 頭頂橘子一起泡太陽", reply: "水豚滿意點頭：「恭喜你，你已經領悟慢活奧義了。」", bonusText: "＋1 ⭐ 禪意獎勵", coins: 1 },
+      { label: "🐱 偷摸橘貓的軟呼呼肉球", reply: "橘貓呼嚕呼嚕：「喵～再摸十秒，Fever 給你加滿氣！」", bonusText: "＋5 秒應援時間", extraSec: 5 },
+    ],
+  },
+  12: {
+    prompt: "萌寵們正在吵下一個目的地去哪裡！",
+    options: [
+      { label: "🌸 留在櫻花樹下繼續野餐", reply: "花瓣飄滿頭頂，大家拍了一張超萌合照！", bonusText: "＋1 ⭐ 合照獎勵", coins: 1 },
+      { label: "🧺 先把零食籃全部清空", reply: "小豬立刻舉雙手贊成：「這個決策太有智慧了！」", bonusText: "＋5 秒應援時間", extraSec: 5 },
+    ],
+  },
+  20: {
+    prompt: "第 1 章畢業啦！你想送大家什麼紀念品？",
+    options: [
+      { label: "💐 櫻花編織的友誼手環", reply: "30 隻萌寵興奮舉手：「我們要一起戴著出發去海島！」", bonusText: "＋2 ⭐ 章節大禮", coins: 2 },
+      { label: "📸 全員搞怪鬼臉大合照", reply: "結果柴犬眨眼、企鵝滑倒，反而變成最可愛的照片！", bonusText: "＋2 ⭐ 章節大禮", coins: 2 },
+    ],
+  },
+  40: {
+    prompt: "海島冒險迎來大高潮，你選擇？",
+    options: [
+      { label: "🐚 把心願裝進漂流瓶", reply: "鯨魚噴出彩虹水柱：「願望收到啦，一路順風！」", bonusText: "＋2 ⭐ 海島大禮", coins: 2 },
+      { label: "🍉 先切一顆冰鎮大西瓜", reply: "海豹拍手歐歐叫：「這才是夏天的靈魂啊！」", bonusText: "＋2 ⭐ 海島大禮", coins: 2 },
+    ],
+  },
+  60: {
+    prompt: "秋楓營火夜要加碼什麼表演？",
+    options: [
+      { label: "🍡 大家圍圈烤棉花糖", reply: "小浣熊不小心把棉花糖烤成黑炭，笑翻全場！", bonusText: "＋2 ⭐ 營火大禮", coins: 2 },
+      { label: "🎸 聽狐狸彈秋楓吉他", reply: "溫柔旋律飄過森林，星星也跟著閃爍起來～", bonusText: "＋2 ⭐ 營火大禮", coins: 2 },
+    ],
+  },
+  80: {
+    prompt: "暖泉小鎮的最後一夜，怎麼度過？",
+    options: [
+      { label: "♨️ 邊看雪花邊泡暖呼呼溫泉", reply: "頭頂橘子的水豚大師給了你 100 分！", bonusText: "＋2 ⭐ 暖泉大禮", coins: 2 },
+      { label: "⛄ 堆一隻超巨大的萌寵雪人", reply: "羊駝貢獻了最蓬鬆的圍巾，雪人可愛爆表！", bonusText: "＋2 ⭐ 暖泉大禮", coins: 2 },
+    ],
+  },
+  100: {
+    prompt: "全 100 關大通關！最想對萌寵們說？",
+    options: [
+      { label: "🎉 謝謝你們陪我闖完 100 關！", reply: "所有萌寵齊聲歡呼：「我們永遠是最好的連連看夥伴！」", bonusText: "＋3 ⭐ 傳奇謝禮", coins: 3 },
+      { label: "🌈 下次還要一起刷滿 300 顆星！", reply: "彩虹獨角獸眨眼：「好呀！傳說中的三星派對等你來～」", bonusText: "＋3 ⭐ 傳奇謝禮", coins: 3 },
+    ],
+  },
+};
+
+export function getStoryChoiceForLevel(level) {
+  if (CUSTOM_STORY_CHOICES[level]) return CUSTOM_STORY_CHOICES[level];
+  return {
+    prompt: "你會怎麼鼓勵這兩隻可愛的萌寵？",
+    options: [
+      { label: "💖 給牠們一個大大的擁抱", reply: "兩隻萌寵害羞地蹭蹭你，元氣滿滿地準備下一關啦！", bonusText: "＋1 ⭐ 暖心小禮", coins: 1 },
+      { label: "👏 鼓掌大喊：你們最棒了！", reply: "萌寵們開心蹦跳：「收到應援！下一關一定更順利！」", bonusText: "＋5 秒應援時間", extraSec: 5 },
+    ],
+  };
+}

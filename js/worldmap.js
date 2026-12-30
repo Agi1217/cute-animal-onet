@@ -72,6 +72,18 @@ export function computeWorldProgress(levelStars = {}, bestLevel = 1, maxLevel = 
 }
 
 /**
+ * 找出第一個已通關但尚未獲得 3 星的關卡，供大地圖一鍵快篩定位回刷
+ */
+export function findFirstIncompleteStarLevel(levelStars = {}, unlockedMax = 1, maxLevel = MAX_LEVEL) {
+  const limit = Math.min(maxLevel, Math.max(1, Number(unlockedMax || 1)));
+  for (let lv = 1; lv <= limit; lv++) {
+    const s = Number(levelStars[String(lv)] || 0);
+    if (s > 0 && s < 3) return lv;
+  }
+  return null;
+}
+
+/**
  * 計算 1..100 關在垂直捲軸上的蜿蜒 S 曲線座標（1-1 在底部、10-10 在頂端）
  */
 export function buildWorldMapCoordinates(canvasWidth = 380, maxLevel = MAX_LEVEL) {

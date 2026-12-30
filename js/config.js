@@ -26,6 +26,13 @@ export const STORAGE_KEYS = {
   seenGoalTypes: "cute_onet_seen_goals_v1",
   dailyQuests: "cute_onet_daily_quests_v1",
   runPerks: "cute_onet_run_perks_v1",
+  winStreak: "cute_onet_win_streak_v1",
+  lastReviveDay: "cute_onet_last_revive_day_v1",
+  loginStreak: "cute_onet_login_streak_v1",
+  achievements: "cute_onet_achievements_v1",
+  selectedHero: "cute_onet_selected_hero_v1",
+  ranchPetDay: "cute_onet_ranch_pet_day_v1",
+  dailyShopBought: "cute_onet_daily_shop_bought_v1",
 };
 
 export const DEX_TIER_BONUSES = [
@@ -36,6 +43,7 @@ export const DEX_TIER_BONUSES = [
 ];
 
 export const SHOP_SUPPLIES = [
+  { id: "daily_bundle", powerup: "bundle", name: "每日特惠全餐", emoji: "🎀", cost: 5, desc: "提示+洗牌+冰凍+魔杖 各×1（限購1次/日）" },
   { id: "sup_hint", powerup: "hint", name: "提示放大鏡 ×1", emoji: "🔍", cost: 2, desc: "立刻補充 1 次提示" },
   { id: "sup_shuffle", powerup: "shuffle", name: "魔法洗牌 ×1", emoji: "🔀", cost: 2, desc: "立刻補充 1 次洗牌" },
   { id: "sup_freeze", powerup: "freeze", name: "時間冰凍 ×1", emoji: "❄️", cost: 3, desc: "立刻補充 1 次冰凍" },
@@ -63,7 +71,31 @@ export const SCORE_CONFIG = {
   bombDefuseBonusScore: 250,
   bombPenaltySec: 3,
   heroPairsRequired: 3,
+  rushIntervalMs: 15000,
+  rushDurationMs: 6500,
+  reviveCostCoins: 3,
+  reviveAddSec: 25,
+  reviveAddMoves: 8,
 };
+
+export function getStreakBonus(streak = 0) {
+  const s = Math.max(0, Math.floor(streak));
+  return {
+    streak: s,
+    extraSec: s >= 2 ? 5 : 0,
+    bonusWildcardPair: s >= 3 ? 1 : 0,
+    bonusBombProp: s >= 5 ? 1 : 0,
+    scoreMult: s >= 5 ? 0.15 : 0,
+    label:
+      s >= 5
+        ? `🔥 ${s}連勝（+5s / 彩虹對 / 小炸彈 / +15%分）`
+        : s >= 3
+          ? `🔥 ${s}連勝（+5s / 彩虹對）`
+          : s >= 2
+            ? `🔥 ${s}連勝（開局 +5s）`
+            : "",
+  };
+}
 
 export const INITIAL_POWERUPS = {
   hint: 3,
@@ -192,6 +224,13 @@ export const HERO_SKILLS = [
   { type: "animal_18", skillId: "capy_onsen", name: "水豚泡湯", desc: "+8 秒並安撫抖動", emoji: "🦫" },
   { type: "animal_10", skillId: "shiba_dig", name: "柴犬挖寶", desc: "挖出 1 個道具", emoji: "🐶" },
   { type: "animal_01", skillId: "cat_purr", name: "招財橘貓呼嚕", desc: "Fever 集氣 +45%", emoji: "🐱" },
+  { type: "animal_06", skillId: "bunny_hop", name: "玉兔飛躍", desc: "隨機消除 1 對萌寵", emoji: "🐰" },
+  { type: "animal_20", skillId: "penguin_chill", name: "企鵝冰息", desc: "冰凍計時 4 秒", emoji: "🐧" },
+  { type: "animal_04", skillId: "duck_quack", name: "小鴨呱呱號", desc: "Fever 集氣 +30% 且 +200 分", emoji: "🐥" },
+  { type: "animal_05", skillId: "pig_cake", name: "小豬草莓宴", desc: "時間 +6 秒且 +180 分", emoji: "🐷" },
+  { type: "animal_15", skillId: "panda_bamboo", name: "熊貓竹林風", desc: "免費洗牌（不扣道具）", emoji: "🐼" },
+  { type: "animal_29", skillId: "unicorn_rainbow", name: "獨角獸祝福", desc: "召喚 1 顆小炸彈", emoji: "🦄" },
+  { type: "animal_30", skillId: "bee_honey", name: "蜜蜂採蜜", desc: "立即 +350 分並集氣 +25%", emoji: "🐝" },
 ];
 
 /**
@@ -210,11 +249,11 @@ export const BOND_COMBOS = [
  * 星星商店：首頁牧場擺設、雷射造型、卡面造型
  */
 export const RANCH_ITEMS = [
-  { id: "picnic", name: "野餐墊", emoji: "🧺", cost: 2, left: "14%", bottom: "16%" },
-  { id: "tent", name: "小帳篷", emoji: "⛺", cost: 4, left: "74%", bottom: "20%" },
-  { id: "sakura", name: "櫻花樹", emoji: "🌸", cost: 6, left: "4%", bottom: "28%" },
-  { id: "onsen", name: "暖泉池", emoji: "♨️", cost: 8, left: "48%", bottom: "14%" },
-  { id: "rainbow", name: "彩虹橋", emoji: "🌈", cost: 12, left: "36%", bottom: "36%" },
+  { id: "picnic", name: "野餐墊", emoji: "🧺", cost: 2, left: "14%", bottom: "16%", tapMsg: "野餐墊香氣四溢！草莓蛋糕準備好啦～", tapFx: "🍓" },
+  { id: "tent", name: "小帳篷", emoji: "⛺", cost: 4, left: "74%", bottom: "20%", tapMsg: "帳篷裡傳來輕輕的呼嚕聲～Zzz", tapFx: "💤" },
+  { id: "sakura", name: "櫻花樹", emoji: "🌸", cost: 6, left: "4%", bottom: "28%", tapMsg: "哇～微風吹落滿滿的粉紅櫻花瓣！", tapFx: "🌸" },
+  { id: "onsen", name: "暖泉池", emoji: "♨️", cost: 8, left: "48%", bottom: "14%", tapMsg: "41°C 暖泉熱騰騰！水豚說最舒服～", tapFx: "♨️" },
+  { id: "rainbow", name: "彩虹橋", emoji: "🌈", cost: 12, left: "36%", bottom: "36%", tapMsg: "彩虹橋閃閃發光！今天運氣一定爆棚！", tapFx: "✨" },
 ];
 
 export const LASER_SKINS = [
@@ -408,11 +447,12 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     };
   }
 
-  // 每 5 關：萌寵派對獎勵關！
+  // 每 5 關：萌寵派對獎勵關（升級為「黃金派對衝刺」！）
   if (safeLevel % 5 === 0) {
     return {
       level: safeLevel,
       isBonusStage: true,
+      isGoldenParty: true,
       isBossStage: false,
       cols: 6,
       rows: 6,
@@ -420,9 +460,10 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
       gravity: "down",
       timeLimit: 60 + Math.min(20, Math.floor(extraTime / 2)),
       moveLimit: 22,
-      wildcardPairs: 2 + extraWildcardPairs,
+      wildcardPairs: 3 + extraWildcardPairs,
       bonusCount: 4 + extraBonus,
       feverCount: 4,
+      goldenCoinCount: 4,
       bubbleCount: 0,
       cookieCount: 0,
       stonePairs: 0,
@@ -533,6 +574,7 @@ export function getLevelConfig(level, perks = {}, mode = "timed", challengeSeed 
     bombPropCount: safeLevel >= 8 ? 1 : 2,
     starPropCount: safeLevel >= 8 ? 1 : 0, // 第 8 關起才出現，每關最多 1 顆！
     randomUtilityProps: 2,
+    goldenCoinCount: safeLevel >= 7 ? 2 : 1,
     portalRow: 5,
     season: getSeasonForLevel(safeLevel),
   };

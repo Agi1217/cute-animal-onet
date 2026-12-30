@@ -394,6 +394,20 @@ export function generateBoard(levelConfig) {
     }
   }
 
+  // 8. 指派「黃金幸運星幣卡」（消除掉落 +1⭐，不影響動物成對守恆）
+  const goldenCoinCount = Math.max(0, Number(levelConfig.goldenCoinCount || 0));
+  if (goldenCoinCount > 0) {
+    const coinPool = playableCoords.filter((pos) => {
+      const t = grid[pos.r][pos.c];
+      return t && !t.isProp && !t.hidden && !t.locked && t.cookieHp === 0 && !t.bombSec;
+    });
+    shuffleArray(coinPool, rand);
+    for (let i = 0; i < Math.min(goldenCoinCount, coinPool.length); i++) {
+      const pos = coinPool[i];
+      grid[pos.r][pos.c].goldenCoin = true;
+    }
+  }
+
   return grid;
 }
 
