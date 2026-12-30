@@ -288,7 +288,7 @@
           <div class="quick-audio-row">
             <button id="btn-open-tutorial" class="mini-pill-btn tut-pill" type="button">🎓 教學</button>
             <button id="btn-open-help" class="mini-pill-btn help-pill" type="button">❓ 玩法</button>
-            <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗂 選關</button>
+            <button id="btn-open-levels" class="mini-pill-btn levels-pill" type="button">🗺 地圖</button>
             <button id="btn-open-dex" class="mini-pill-btn dex-pill" type="button">📖 圖鑑 <span id="title-dex-count">0/30</span></button>
             <button id="btn-open-shop" class="mini-pill-btn shop-pill" type="button">🛍️ 商店</button>
             <button id="title-toggle-bgm" class="mini-pill-btn" type="button" title="背景音樂開關">🔇</button>
@@ -328,7 +328,7 @@
           <button id="btn-resume" class="primary-cta" type="button">繼續遊玩</button>
           <div class="modal-split-actions">
             <button id="btn-pause-help" class="secondary-cta" type="button">❓ 玩法</button>
-            <button id="btn-pause-levels" class="secondary-cta" type="button">🗂 選關</button>
+            <button id="btn-pause-levels" class="secondary-cta" type="button">🗺 地圖</button>
           </div>
           <div class="modal-split-actions">
             <button id="btn-pause-dex" class="secondary-cta" type="button">📖 圖鑑</button>
@@ -374,6 +374,7 @@
 
         <p id="clear-next-hint" class="next-level-hint">下一關：第 2 關</p>
         <div class="modal-split-actions">
+          <button id="btn-clear-map" class="secondary-cta" type="button">🗺 大地圖</button>
           <button id="btn-share-clear" class="secondary-cta" type="button">📤 挑戰好友</button>
           <button id="btn-next-level" class="primary-cta hidden" type="button">繼續</button>
         </div>
@@ -427,6 +428,30 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============ 100 關可愛捲軸冒險大地圖 Overlay ============ -->
+    <section id="screen-map" class="overlay-screen hidden wmap-screen" aria-modal="true" role="dialog">
+      <header class="wmap-header">
+        <button id="btn-map-home" class="wmap-header-btn" type="button">← 首頁</button>
+        <div class="wmap-title-box">
+          <h2 class="wmap-title">🗺 冒險大地圖</h2>
+          <span id="wmap-stars-total" class="wmap-stars-total">⭐ 0 / 300</span>
+        </div>
+        <button id="btn-map-locate" class="wmap-header-btn locate" type="button" title="回到目前關卡">📍 目前</button>
+      </header>
+
+      <div id="wmap-scroll" class="wmap-scroll">
+        <div id="wmap-canvas" class="wmap-canvas"></div>
+      </div>
+
+      <footer class="wmap-footer">
+        <div class="wmap-prog-info">
+          <span class="wmap-prog-label">冒險進度</span>
+          <span id="wmap-prog-text" class="wmap-prog-text">已通關 0 / 100 關</span>
+        </div>
+        <button id="btn-map-play-next" class="primary-cta wmap-play-btn" type="button">挑戰 1-1 ▶</button>
+      </footer>
     </section>
 
     <!-- ============ 選關畫面 Overlay（100 關 · 分章重玩刷星） ============ -->

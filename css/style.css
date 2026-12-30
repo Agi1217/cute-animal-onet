@@ -3567,6 +3567,385 @@ button:focus-visible {
   color: var(--ink);
 }
 
+/* ==========================================================================
+   100 關可愛捲軸冒險大地圖（1-1 ~ 10-10）
+   ========================================================================== */
+.wmap-screen {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: #ffeef6;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 45;
+}
+
+.wmap-header {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 245, 250, 0.94) 100%);
+  border-bottom: 3px solid #ffd5e6;
+  box-shadow: 0 6px 16px rgba(150, 90, 120, 0.14);
+  z-index: 5;
+}
+
+.wmap-header-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid #ffd0e2;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #f2c0d4;
+  white-space: nowrap;
+}
+
+.wmap-header-btn.locate {
+  background: linear-gradient(180deg, #fff8d6 0%, #ffe68a 100%);
+  border-color: #f5b935;
+  color: #7c4200;
+  box-shadow: 0 3px 0 #d99b1c;
+}
+
+.wmap-title-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.wmap-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: #d93870;
+}
+
+.wmap-stars-total {
+  font-size: 12px;
+  font-weight: 900;
+  color: #b45309;
+}
+
+.wmap-scroll {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+}
+
+.wmap-canvas {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  max-width: 480px;
+}
+
+.wmap-zone-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border-top: 2px dashed rgba(255, 255, 255, 0.72);
+}
+
+.wmap-zone-banner {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  margin: 10px auto 0;
+  width: fit-content;
+  max-width: 92%;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(120, 80, 100, 0.14);
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: center;
+}
+
+.wmap-zone-banner small {
+  color: var(--ink-soft);
+  font-weight: 800;
+  font-size: 11.5px;
+}
+
+.wmap-pet-sticker {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgba(110, 80, 90, 0.18);
+  pointer-events: none;
+  z-index: 1;
+  animation: coverHeadBob 3.2s ease-in-out infinite;
+}
+
+.wmap-pet-sticker.side-left { left: 8px; }
+.wmap-pet-sticker.side-right { right: 8px; }
+.wmap-pet-sticker img { width: 100%; height: 100%; object-fit: contain; }
+
+.wmap-decor {
+  position: absolute;
+  font-size: 22px;
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.wmap-svg-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.wmap-path-bed {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wmap-path-locked {
+  fill: none;
+  stroke: #d7c7bd;
+  stroke-width: 5;
+  stroke-dasharray: 8 10;
+  stroke-linecap: round;
+}
+
+.wmap-path-done {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 7;
+  stroke-dasharray: 12 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.45));
+}
+
+.wmap-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 66px;
+  height: 54px;
+  padding: 0 10px;
+  border-radius: 20px;
+  border: 3.5px solid #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 5px 0 rgba(120, 90, 80, 0.25), 0 8px 16px rgba(90, 60, 70, 0.2);
+}
+
+.wmap-node:active {
+  transform: translate(-50%, -44%) scale(0.94);
+}
+
+.wmap-node.is-cleared {
+  background: linear-gradient(180deg, #86f0c4 0%, #34c78d 100%);
+  box-shadow: 0 5px 0 #1f9a69, 0 8px 14px rgba(31, 154, 105, 0.3);
+  color: #fff;
+}
+
+.wmap-node.is-open {
+  background: linear-gradient(180deg, #ffe07d 0%, #fbbf24 100%);
+  box-shadow: 0 5px 0 #c98608, 0 8px 14px rgba(201, 134, 8, 0.28);
+  color: #5c3400;
+}
+
+.wmap-node.is-current {
+  min-width: 78px;
+  height: 62px;
+  background: linear-gradient(180deg, #ff99c8 0%, #ff4f8b 100%);
+  color: #fff;
+  border-color: #fef08a;
+  box-shadow:
+    0 6px 0 #c82864,
+    0 0 0 5px rgba(253, 224, 71, 0.78),
+    0 0 24px rgba(255, 79, 139, 0.65);
+  z-index: 6;
+  animation: wmapCurrentPulse 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes wmapCurrentPulse {
+  from { transform: translate(-50%, -50%) scale(1); }
+  to { transform: translate(-50%, -54%) scale(1.09); }
+}
+
+.wmap-node.is-locked {
+  background: linear-gradient(180deg, #efe8e4 0%, #dad0c9 100%);
+  color: #8c7b71;
+  box-shadow: 0 4px 0 #bdb0a6, 0 5px 10px rgba(80, 65, 55, 0.14);
+  opacity: 0.88;
+}
+
+.wmap-node.is-boss {
+  border-color: #ffdf6e;
+  min-width: 76px;
+}
+
+.wmap-code {
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.wmap-node.is-locked .wmap-code {
+  text-shadow: none;
+  font-size: 14.5px;
+}
+
+.wmap-pass-badge {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #78350f;
+  font-size: 14px;
+  font-weight: 900;
+  border: 2.5px solid #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(180, 100, 10, 0.35);
+}
+
+.wmap-lock-icon {
+  position: absolute;
+  top: -11px;
+  right: -7px;
+  font-size: 16px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.18));
+}
+
+.wmap-milestone {
+  position: absolute;
+  top: -12px;
+  left: -8px;
+  font-size: 18px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+
+.wmap-go-tag {
+  position: absolute;
+  top: -12px;
+  right: -10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.42);
+}
+
+.wmap-stars {
+  font-size: 10.5px;
+  letter-spacing: -1px;
+  line-height: 1;
+  margin-top: 2px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+}
+
+.wmap-hero-marker {
+  position: absolute;
+  top: -48px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #fde047;
+  box-shadow: 0 5px 12px rgba(214, 62, 114, 0.38);
+  pointer-events: none;
+  animation: wmapHeroHop 0.9s ease-in-out infinite alternate;
+}
+
+.wmap-hero-marker img { width: 100%; height: 100%; object-fit: contain; }
+
+@keyframes wmapHeroHop {
+  from { transform: translateX(-50%) translateY(0); }
+  to { transform: translateX(-50%) translateY(-8px); }
+}
+
+.wmap-node.wmap-shake {
+  animation: wmapLockedShake 0.32s ease;
+}
+
+@keyframes wmapLockedShake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  25% { transform: translate(-54%, -50%) rotate(-5deg); }
+  75% { transform: translate(-46%, -50%) rotate(5deg); }
+}
+
+.wmap-footer {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, #ffffff 100%);
+  border-top: 3px solid #ffd5e6;
+  box-shadow: 0 -6px 18px rgba(150, 90, 120, 0.14);
+  z-index: 5;
+}
+
+.wmap-prog-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.wmap-prog-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.wmap-prog-text {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.wmap-play-btn {
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 16.5px;
+  flex: 0 0 auto;
+}
+
 /* 選關畫面 Grid */
 .levels-grid {
   display: grid;

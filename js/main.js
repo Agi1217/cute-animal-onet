@@ -28,6 +28,7 @@ import {
 } from "./config.js";
 import { CHAPTERS, getStoryForLevel } from "./stories.js";
 import { buildTutorialLevel1, buildTutorialLevel2 } from "./tutorial.js";
+import { computeWorldProgress, formatStageCode, renderWorldMap } from "./worldmap.js";
 import {
   applyGravity,
   countRemainingTiles,
@@ -185,6 +186,17 @@ class CuteOnetGame {
       btnPauseDex: document.getElementById("btn-pause-dex"),
       btnRestart: document.getElementById("btn-restart"),
       btnHome: document.getElementById("btn-home"),
+
+      // World Map (100-level scrollable adventure map)
+      screenMap: document.getElementById("screen-map"),
+      wmapScroll: document.getElementById("wmap-scroll"),
+      wmapCanvas: document.getElementById("wmap-canvas"),
+      wmapStarsTotal: document.getElementById("wmap-stars-total"),
+      wmapProgText: document.getElementById("wmap-prog-text"),
+      btnMapHome: document.getElementById("btn-map-home"),
+      btnMapLocate: document.getElementById("btn-map-locate"),
+      btnMapPlayNext: document.getElementById("btn-map-play-next"),
+      btnClearMap: document.getElementById("btn-clear-map"),
 
       // Clear + Blessings
       clearConfettiLayer: document.getElementById("clear-confetti-layer"),
@@ -748,6 +760,15 @@ class CuteOnetGame {
     this.dom.btnOpenTutorial?.addEventListener("click", () => this.startTutorial(1));
     this.dom.btnSkipTutorial?.addEventListener("click", () => this.skipTutorial());
 
+    // 100 關冒險大地圖事件
+    this.dom.btnMapHome?.addEventListener("click", () => this.returnToTitle());
+    this.dom.btnMapLocate?.addEventListener("click", () => this.scrollMapToNext(true));
+    this.dom.btnMapPlayNext?.addEventListener("click", () => {
+      const prog = computeWorldProgress(this.levelStars, this.prefs.bestLevel, MAX_LEVEL);
+      this.startAtLevel(prog.nextLevel);
+    });
+    this.dom.btnClearMap?.addEventListener("click", () => this.openWorldMap("title"));
+
     // 4 模式切換
     this.dom.modeTimed.addEventListener("click", () => this.selectMode("timed"));
     this.dom.modeMove.addEventListener("click", () => this.selectMode("move"));
@@ -992,6 +1013,7 @@ class CuteOnetGame {
     this.dom.screenDex.classList.toggle("hidden", state !== "dex");
     this.dom.screenHelp.classList.toggle("hidden", state !== "help");
     this.dom.screenLevels.classList.toggle("hidden", state !== "levels");
+    this.dom.screenMap?.classList.toggle("hidden", state !== "map");
     this.dom.screenStory.classList.toggle("hidden", state !== "story");
     this.dom.screenShop.classList.toggle("hidden", state !== "shop");
     this.dom.screenGameOver.classList.toggle("hidden", state !== "gameover");
@@ -1010,15 +1032,50 @@ class CuteOnetGame {
   }
 
   openLevels(fromState) {
+    this.openWorldMap(fromState);
+  }
+
+  openWorldMap(fromState = "title") {
     this.audio.initOrUnlock();
     this.audio.playSelect();
+    this.audio.setUrgentTempo(false);
     this.modalReturnState = fromState;
-    const ch = CHAPTERS.find(
-      (c) => this.prefs.bestLevel >= c.range[0] && this.prefs.bestLevel <= c.range[1]
-    );
-    this.selectedChapterId = ch ? ch.id : 1;
-    this.renderLevelsGrid();
-    this.setScreenOverlay("levels");
+    this.setScreenOverlay("map");
+
+    // 延後一幀確保容器尺寸已計算，再繪製 SVG 蛇形路徑並自動捲動至下一關
+    requestAnimationFrame(() => {
+      const { progress, currentNodeEl } = renderWorldMap(
+        this.dom.wmapCanvas,
+        this.levelStars,
+        this.prefs.bestLevel,
+        {
+          onSelectLevel: (lv) => {
+            this.audio.playSelect();
+            this.startAtLevel(lv);
+          },
+          onLockedTap: (_lv, code) => {
+            this.audio.playFail();
+            this.showToast(`🔒 先通過前面的關卡，就能解鎖 ${code} 囉！`);
+          },
+        }
+      );
+      this.currentMapNodeEl = currentNodeEl;
+      this.dom.wmapStarsTotal.textContent = `⭐ ${progress.totalStars} / ${MAX_LEVEL * 3}`;
+      this.dom.wmapProgText.textContent = `已通關 ${progress.clearedCount} / ${MAX_LEVEL} 關`;
+      this.dom.btnMapPlayNext.textContent = `挑戰 ${formatStageCode(progress.nextLevel)} ▶`;
+      this.scrollMapToNext(false);
+    });
+  }
+
+  scrollMapToNext(smooth = true) {
+    const target = this.currentMapNodeEl;
+    const scroller = this.dom.wmapScroll;
+    if (!target || !scroller) return;
+    const targetY = target.offsetTop - scroller.clientHeight * 0.54;
+    scroller.scrollTo({
+      top: Math.max(0, targetY),
+      behavior: smooth ? "smooth" : "auto",
+    });
   }
 
   closeLevels() {
@@ -1187,7 +1244,7 @@ class CuteOnetGame {
     this.syncPrefsUI();
     this.setupLevel(this.level, true);
     this.audio.startBgm(trackIdx);
-    this.showToast(`LV ${lv} 開始！🎵 ${BGM_STYLES[trackIdx].name}`);
+    this.showToast(`第 ${formatStageCode(lv)} 關開始！🎵 ${BGM_STYLES[trackIdx].name}`);
   }
 
   renderPlaceholderLevel() {
@@ -1215,6 +1272,16 @@ class CuteOnetGame {
       localStorage.getItem(STORAGE_KEYS.tutorialDone) !== "true"
     ) {
       this.startTutorial(1);
+      return;
+    }
+
+    // 闖關模式點擊「開始闖關冒險」先進入 100 關冒險大地圖並自動定位到下一關！
+    if (
+      !skipTutorialCheck &&
+      this.getEffectiveMode() === "timed" &&
+      !this.challengeInfo
+    ) {
+      this.openWorldMap("title");
       return;
     }
 
@@ -1714,7 +1781,7 @@ class CuteOnetGame {
       ? `你的分數 ${this.score.toLocaleString()} / 目標 ${this.challengeInfo.target.toLocaleString()}`
       : isDaily
         ? `完成耗時 ${Math.round(this.elapsedDailySec)} 秒`
-        : `第 ${this.level} 關 完成`;
+        : `第 ${formatStageCode(this.level)} 關 完成`;
     this.dom.clearScore.textContent = this.levelScore.toLocaleString();
     this.dom.clearBonus.textContent =
       mode === "zen" ? "放空模式" : mode === "move" ? `剩${this.movesLeft}步 +${extraBonus}` : `+${extraBonus.toLocaleString()}`;
@@ -1738,11 +1805,12 @@ class CuteOnetGame {
       }
     } else {
       const nextCfg = getLevelConfig(this.level + 1, this.perks, mode);
+      const nextCode = formatStageCode(nextCfg.level);
       const nextDesc = nextCfg.isBossStage
-        ? `下一關：第 ${nextCfg.level} 關 ⚠️ ${nextCfg.bossName}！`
+        ? `下一關：${nextCode} ⚠️ ${nextCfg.bossName}！`
         : nextCfg.isBonusStage
-          ? `下一關：第 ${nextCfg.level} 關 🎉 萌寵派對獎勵關！`
-          : `下一關：第 ${nextCfg.level} 關（${nextCfg.season.icon} ${nextCfg.season.name} • ${GRAVITY_LABELS[nextCfg.gravity]}）${clearStory ? " · 選後看劇情📖" : ""}`;
+          ? `下一關：${nextCode} 🎉 萌寵派對獎勵關！`
+          : `下一關：${nextCode}（${nextCfg.season.icon} ${nextCfg.season.name} • ${GRAVITY_LABELS[nextCfg.gravity]}）${clearStory ? " · 選後看劇情📖" : ""}`;
       this.dom.clearNextHint.textContent = nextDesc;
       this.renderBlessingChoices();
       this.dom.blessingSection.classList.remove("hidden");
@@ -3581,7 +3649,11 @@ class CuteOnetGame {
             ? "🎉"
             : "LV";
     this.dom.levelValue.textContent =
-      this.levelConfig.isDaily || this.levelConfig.isChallenge ? "!" : String(this.level);
+      this.levelConfig.isDaily || this.levelConfig.isChallenge
+        ? "!"
+        : this.levelConfig.isTutorial
+          ? String(this.level)
+          : formatStageCode(this.level);
 
     this.dom.scoreValue.textContent = this.score.toLocaleString();
     this.dom.gravityChip.textContent = GRAVITY_LABELS[this.levelConfig.gravity] || "靜態";
