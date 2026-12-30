@@ -21,6 +21,7 @@ const OPPOSITE = [1, 0, 3, 2];
 export function isCardSelectable(card) {
   if (!card) return false;
   if (card.isObstacle) return false;
+  if (card.isProp) return false;
   if (card.locked) return false;
   if ((card.cookieHp || 0) > 0) return false;
   return true;
@@ -236,7 +237,7 @@ export function findAnyMatchablePair(paddedGrid, preferredPos = null) {
   for (let r = 1; r < totalRows - 1; r++) {
     for (let c = 1; c < totalCols - 1; c++) {
       const card = paddedGrid[r][c];
-      if (!card || card.isObstacle) continue;
+      if (!card || card.isObstacle || card.isProp) continue;
       const pos = { r, c };
       const selectable = isCardSelectable(card);
 
@@ -259,7 +260,7 @@ export function findAnyMatchablePair(paddedGrid, preferredPos = null) {
 
   if (preferredPos) {
     const prefCard = paddedGrid[preferredPos.r]?.[preferredPos.c];
-    if (prefCard && !prefCard.isObstacle && isCardSelectable(prefCard)) {
+    if (prefCard && !prefCard.isObstacle && !prefCard.isProp && isCardSelectable(prefCard)) {
       if (prefCard.type === WILDCARD_TYPE) {
         const twin = pickSamePos(allWildcards, preferredPos);
         if (twin) return { a: { r: preferredPos.r, c: preferredPos.c }, b: twin };

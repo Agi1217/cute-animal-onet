@@ -9,7 +9,7 @@
  * - 6 種重力位移（會繞開固定石頭路障！）
  */
 
-import { ANIMALS, WILDCARD_TYPE } from "./config.js";
+import { ANIMALS, WILDCARD_TYPE, BOMB_TILE_TYPE, STAR_TILE_TYPE } from "./config.js";
 import { findValidPair, areCardsMatchable, isCardSelectable } from "./pathfinder.js";
 
 let nextTileId = 1;
@@ -98,6 +98,8 @@ export function generateBoard(levelConfig) {
     stonePairs = 0,
     mysteryCount = 0,
     bombPairs = 0,
+    bombPropCount = 0,
+    starPropCount = 0,
     portalRow = 0,
     seed = null,
     bubblePopBonus = 0,
@@ -121,13 +123,47 @@ export function generateBoard(levelConfig) {
     throw new Error(`Playable tile count must be even, got ${totalPlayable}`);
   }
 
-  const totalPairs = totalPlayable / 2;
+  // 主動道具牌：許願流星每關最多 1 顆；確保道具總數為偶數，讓所有動物維持精準成對
+  const maxProps = Math.max(0, Math.min(6, totalPlayable - 6));
+  const safeStarCount = Math.min(1, Math.max(0, starPropCount), maxProps);
+  let safeBombCount = Math.min(Math.max(0, bombPropCount), maxProps - safeStarCount);
+  if ((safeBombCount + safeStarCount) % 2 !== 0) {
+    safeBombCount = safeBombCount + 1 <= maxProps - safeStarCount ? safeBombCount + 1 : Math.max(0, safeBombCount - 1);
+  }
+  const totalProps = safeBombCount + safeStarCount;
+  const totalPairs = (totalPlayable - totalProps) / 2;
   const clampedTypes = Math.min(animalTypes, ANIMALS.length);
   // 一般闖關依關卡順序逐步解鎖更多動物種類；每日／好友挑戰則從全部 30 種隨機抽取
   const pool = seed !== null ? shuffleArray([...ANIMALS], rand) : ANIMALS.slice(0, clampedTypes);
   const selectedAnimals = pool.slice(0, clampedTypes);
 
   const tiles = [];
+
+  // 0. 場上主動道具牌（小炸彈 💣 / 許願流星 🌟）
+  for (let i = 0; i < safeBombCount; i++) {
+    tiles.push({
+      id: nextTileId++,
+      type: BOMB_TILE_TYPE,
+      isProp: true,
+      special: BOMB_TILE_TYPE,
+      locked: false,
+      cookieHp: 0,
+      hidden: false,
+      bombSec: 0,
+    });
+  }
+  for (let i = 0; i < safeStarCount; i++) {
+    tiles.push({
+      id: nextTileId++,
+      type: STAR_TILE_TYPE,
+      isProp: true,
+      special: STAR_TILE_TYPE,
+      locked: false,
+      cookieHp: 0,
+      hidden: false,
+      bombSec: 0,
+    });
+  }
 
   // 1. 萬能彩虹星卡成對產生
   const safeWildcardPairs = Math.min(wildcardPairs, Math.max(0, totalPairs - 2));
@@ -214,10 +250,32 @@ export function generateBoard(levelConfig) {
     attempts++;
   } while (!findValidPair(grid, portalRow) && attempts < 24);
 
+  // 4b. 優先把炸彈與星星道具牌移至內圈（確保周圍有豐富相鄰萌寵可互動）
+  const innerSlots = playableCoords.filter(
+    (p) => p.r > 1 && p.r < rows && p.c > 1 && p.c < cols && !grid[p.r][p.c]?.isProp
+  );
+  shuffleArray(innerSlots, rand);
+  let innerCursor = 0;
+  for (const pos of playableCoords) {
+    const t = grid[pos.r][pos.c];
+    if (!t?.isProp) continue;
+    if (pos.r > 1 && pos.r < rows && pos.c > 1 && pos.c < cols) continue;
+    if (innerCursor < innerSlots.length) {
+      const target = innerSlots[innerCursor++];
+      const swapped = grid[target.r][target.c];
+      grid[target.r][target.c] = t;
+      grid[pos.r][pos.c] = swapped;
+      if (!findValidPair(grid, portalRow)) {
+        grid[pos.r][pos.c] = t;
+        grid[target.r][target.c] = swapped;
+      }
+    }
+  }
+
   // 5. 指派泡泡封鎖與餅乾脆牆（考慮「破泡微風」祝福自動減少開局封鎖數量）
   const innerCandidates = playableCoords.filter((pos) => {
     const t = grid[pos.r][pos.c];
-    return t && t.type !== WILDCARD_TYPE;
+    return t && !t.isProp && t.type !== WILDCARD_TYPE;
   });
   shuffleArray(innerCandidates, rand);
   innerCandidates.sort((a, b) => {
@@ -261,7 +319,7 @@ export function generateBoard(levelConfig) {
   let mysteryPlaced = 0;
   const mysteryPool = playableCoords.filter((pos) => {
     const t = grid[pos.r][pos.c];
-    return t && t.type !== WILDCARD_TYPE && !t.locked && t.cookieHp === 0;
+    return t && !t.isProp && t.type !== WILDCARD_TYPE && !t.locked && t.cookieHp === 0;
   });
   shuffleArray(mysteryPool, rand);
   for (const pos of mysteryPool) {
@@ -275,7 +333,7 @@ export function generateBoard(levelConfig) {
     const byType = new Map();
     for (const pos of playableCoords) {
       const t = grid[pos.r][pos.c];
-      if (!t || t.type === WILDCARD_TYPE || t.locked || t.cookieHp > 0 || t.hidden) continue;
+      if (!t || t.isProp || t.type === WILDCARD_TYPE || t.locked || t.cookieHp > 0 || t.hidden) continue;
       if (!byType.has(t.type)) byType.set(t.type, []);
       byType.get(t.type).push(t);
     }
@@ -292,17 +350,37 @@ export function generateBoard(levelConfig) {
 }
 
 /**
- * 統計場上剩餘「可消除卡牌」數量（排除石頭路障）
+ * 統計場上剩餘「可消除動物/萬能卡牌」數量（排除石頭路障與場上主動道具牌）
  */
 export function countRemainingTiles(paddedGrid) {
   let count = 0;
   for (let r = 1; r < paddedGrid.length - 1; r++) {
     for (let c = 1; c < paddedGrid[0].length - 1; c++) {
       const t = paddedGrid[r][c];
-      if (t && !t.isObstacle) count++;
+      if (t && !t.isObstacle && !t.isProp) count++;
     }
   }
   return count;
+}
+
+/**
+ * 取得指定座標周圍 8 方向（3×3 鄰居）的有效棋盤座標
+ */
+export function getAdjacentCoords8(paddedGrid, r, c) {
+  const rows = paddedGrid.length - 2;
+  const cols = paddedGrid[0].length - 2;
+  const coords = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 1 && nr <= rows && nc >= 1 && nc <= cols) {
+        coords.push({ r: nr, c: nc });
+      }
+    }
+  }
+  return coords;
 }
 
 /**
@@ -330,7 +408,7 @@ export function unlockAdjacentBubbles(paddedGrid, clearedPositions) {
       const key = `${nr},${nc}`;
       if (seen.has(key)) continue;
       const tile = paddedGrid[nr][nc];
-      if (!tile || tile.isObstacle) continue;
+      if (!tile || tile.isObstacle || tile.isProp) continue;
 
       if (tile.locked) {
         tile.locked = false;
@@ -448,7 +526,7 @@ export function ensureBoardParity(paddedGrid, rows, cols) {
   for (let r = 1; r <= rows; r++) {
     for (let c = 1; c <= cols; c++) {
       const tile = paddedGrid[r][c];
-      if (!tile || tile.isObstacle) continue;
+      if (!tile || tile.isObstacle || tile.isProp) continue;
       if (tile.type === WILDCARD_TYPE) {
         wildcards.push(tile);
       } else {

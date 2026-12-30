@@ -616,6 +616,26 @@ export class AudioEngine {
     this.sfxGlide("sawtooth", 240, 110, t, 0.18, 0.16, { type: "lowpass", freq: 640 });
   }
 
+  // 小炸彈道具引爆（Q彈低音碰聲 + 閃亮火花）
+  playBombProp() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.sfxNoiseBurst(t, 0.22, 0.24, 680, 1.1, "lowpass");
+    this.sfxGlide("sine", 210, 52, t, 0.22, 0.28);
+    this.sfxGlide("triangle", 880, 1320, t + 0.08, 0.12, 0.12);
+  }
+
+  // 許願流星全盤消除（閃耀上行豎琴琶音）
+  playStarBlast() {
+    if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const notes = [587.33, 739.99, 880, 1174.66, 1479.98, 1760];
+    notes.forEach((f, i) => {
+      this.sfxGlide("sine", f, f * 1.03, t + i * 0.045, 0.22, 0.19);
+    });
+    this.sfxNoiseBurst(t + 0.05, 0.18, 0.07, 4200, 1.8, "bandpass");
+  }
+
   // 商店購買造型 / 牧場擺設
   playShopBuy() {
     if (this.sfxMuted || !this.ctx || !this.sfxGain) return;
