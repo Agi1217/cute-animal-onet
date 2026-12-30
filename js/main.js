@@ -240,6 +240,11 @@ class CuteOnetGame {
     this.audio.setBgmMuted(this.prefs.bgmMuted);
     this.audio.setSfxMuted(this.prefs.sfxMuted);
     this.audio.setStyle(this.prefs.bgmStyle);
+    this.audio.onTrackChange = (meta) => {
+      this.prefs.bgmStyle = meta.id;
+      this.savePref(STORAGE_KEYS.bgmStyle, meta.id);
+      this.syncPrefsUI();
+    };
     this.dom.app.setAttribute("data-tileskin", this.equippedTileSkin);
 
     // 狀態機與執行資料
@@ -1155,11 +1160,15 @@ class CuteOnetGame {
     this.feverCharge = 0;
     this.brokeRecordThisRun = false;
     this.currentRunSeed = Math.floor(Math.random() * 900000 + 100000);
-    // 統一規則：選關重玩一律重置為初始道具庫存 3/3/2/2
+    // 統一規則：選關重玩一律重置為初始道具庫存 3/3/2/2，並切換為該關專屬配樂（10 首輪播）
     this.powerups = { ...INITIAL_POWERUPS };
+    const trackIdx = (lv - 1) % BGM_STYLES.length;
+    this.prefs.bgmStyle = trackIdx;
+    this.savePref(STORAGE_KEYS.bgmStyle, trackIdx);
+    this.syncPrefsUI();
     this.setupLevel(this.level, true);
-    this.audio.startBgm(this.prefs.bgmStyle);
-    this.showToast(`LV ${lv} 開始！道具已重置為 3/3/2/2`);
+    this.audio.startBgm(trackIdx);
+    this.showToast(`LV ${lv} 開始！🎵 ${BGM_STYLES[trackIdx].name}`);
   }
 
   renderPlaceholderLevel() {
@@ -1186,8 +1195,11 @@ class CuteOnetGame {
     this.brokeRecordThisRun = false;
     this.currentRunSeed = this.challengeInfo?.seed ?? Math.floor(Math.random() * 900000 + 100000);
     this.powerups = { ...INITIAL_POWERUPS };
+    this.prefs.bgmStyle = 0;
+    this.savePref(STORAGE_KEYS.bgmStyle, 0);
+    this.syncPrefsUI();
     this.setupLevel(this.level, true);
-    this.audio.startBgm(this.prefs.bgmStyle);
+    this.audio.startBgm(0);
   }
 
   advanceToNextLevel() {
@@ -1198,12 +1210,12 @@ class CuteOnetGame {
     this.audio.setUrgentTempo(false);
 
     this.level++;
-    if ((this.level - 1) % 3 === 0) {
-      const nextStyle = this.audio.cycleStyle();
-      this.prefs.bgmStyle = nextStyle.id;
-      this.savePref(STORAGE_KEYS.bgmStyle, nextStyle.id);
-      this.syncPrefsUI();
-    }
+    // 每一關自動切換一首不同背景音樂（10 首連續輪播）
+    const nextIdx = (this.level - 1) % BGM_STYLES.length;
+    const nextStyle = this.audio.setStyle(nextIdx);
+    this.prefs.bgmStyle = nextStyle.id;
+    this.savePref(STORAGE_KEYS.bgmStyle, nextStyle.id);
+    this.syncPrefsUI();
     this.setupLevel(this.level, false);
   }
 

@@ -364,25 +364,25 @@ button:focus-visible {
 
 .hud-mini-tag {
   position: absolute;
-  bottom: -4px;
-  right: -4px;
-  min-width: 15px;
-  height: 15px;
+  bottom: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 3px;
   border-radius: 999px;
   background: var(--candy-pink);
   color: #fff;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 900;
   display: grid;
   place-items: center;
   border: 1.5px solid #fff;
 }
 
 .level-pill {
-  height: 36px;
-  padding: 0 9px;
-  border-radius: 12px;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 13px;
   background: linear-gradient(180deg, #ffe799 0%, #ffd059 100%);
   box-shadow: 0 3px 0 #e09e1f, 0 5px 10px rgba(154, 102, 12, 0.18);
   display: flex;
@@ -393,14 +393,14 @@ button:focus-visible {
 }
 
 .level-tag {
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 10.5px;
+  font-weight: 900;
   color: #8c5600;
   letter-spacing: 0.4px;
 }
 
 .level-num {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 900;
   color: #5c3400;
 }
@@ -417,7 +417,7 @@ button:focus-visible {
 .timer-track {
   position: relative;
   width: 100%;
-  height: 24px;
+  height: 28px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
   border: 2px solid #fff;
@@ -471,32 +471,32 @@ button:focus-visible {
 }
 
 .timer-icon {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .timer-text {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 900;
   color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .status-chips {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 16px;
+  gap: 5px;
+  min-height: 18px;
 }
 
 .status-chip {
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.84);
   color: var(--ink-soft);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.4;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.35;
   white-space: nowrap;
 }
 
@@ -526,26 +526,26 @@ button:focus-visible {
 }
 
 .score-pill {
-  min-width: 72px;
-  padding: 4px 10px;
-  border-radius: 12px;
+  min-width: 78px;
+  padding: 4px 11px;
+  border-radius: 13px;
   background: var(--cream);
   box-shadow: 0 3px 0 #d8cab9, 0 5px 10px rgba(77, 61, 53, 0.12);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  line-height: 1.05;
+  line-height: 1.08;
 }
 
 .score-label {
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 10.5px;
+  font-weight: 900;
   color: var(--ink-soft);
   letter-spacing: 0.5px;
 }
 
 .score-num {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 900;
   color: var(--candy-pink-dark);
   font-variant-numeric: tabular-nums;
@@ -555,12 +555,12 @@ button:focus-visible {
   position: absolute;
   top: 100%;
   right: 0;
-  margin-top: 3px;
-  padding: 2px 8px;
+  margin-top: 4px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: linear-gradient(90deg, #ff7a59, #ff4f8b);
   color: #fff;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 900;
   box-shadow: 0 3px 8px rgba(255, 79, 139, 0.35);
   white-space: nowrap;
@@ -1232,12 +1232,12 @@ button:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
-  padding: 8px 16px;
+  padding: 10px 18px;
   border-radius: 999px;
-  background: rgba(255, 250, 240, 0.96);
+  background: rgba(255, 250, 240, 0.97);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 15.5px;
+  font-weight: 900;
   border: 2px solid #ffd56b;
   box-shadow: 0 6px 20px rgba(95, 70, 50, 0.22);
   white-space: nowrap;
@@ -1320,28 +1320,28 @@ button:focus-visible {
 }
 
 .dock-emoji {
-  font-size: 23px;
+  font-size: 25px;
   line-height: 1.05;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
 }
 
 .dock-label {
-  font-size: 12px;
+  font-size: 14.5px;
   font-weight: 900;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
 }
 
 .dock-badge {
   position: absolute;
-  top: -7px;
-  right: -5px;
-  min-width: 24px;
-  height: 24px;
+  top: -8px;
+  right: -6px;
+  min-width: 26px;
+  height: 26px;
   padding: 0 5px;
   border-radius: 999px;
   background: linear-gradient(180deg, #ff6c52 0%, #e63946 100%);
   color: #fff;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 900;
   border: 2px solid #fff;
   box-shadow: 0 3px 6px rgba(160, 30, 40, 0.3);
@@ -1749,38 +1749,38 @@ button:focus-visible {
     border-radius: 10px;
   }
   .score-num {
-    font-size: 13px;
+    font-size: 16px;
   }
   .timer-track {
-    height: 21px;
+    height: 24px;
   }
   .fever-track {
     height: 6px;
   }
   .status-chip {
-    font-size: 9px;
-    padding: 1px 5px;
+    font-size: 10.5px;
+    padding: 1px 6px;
   }
   .bottom-dock {
-    min-height: 62px;
+    min-height: 64px;
     padding: 4px 10px 6px;
     gap: 7px;
   }
   .dock-btn {
-    min-height: 50px;
-    max-height: 58px;
+    min-height: 52px;
+    max-height: 60px;
     border-radius: 14px;
   }
   .dock-emoji {
-    font-size: 18px;
+    font-size: 20px;
   }
   .dock-label {
-    font-size: 10.5px;
+    font-size: 12.5px;
   }
   .dock-badge {
-    min-width: 20px;
-    height: 20px;
-    font-size: 10.5px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 11.5px;
   }
   .modal-card {
     padding: 14px 13px 12px;
@@ -2867,7 +2867,7 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--ink);
   z-index: 15;
@@ -2875,11 +2875,11 @@ button:focus-visible {
 
 .onboard-ok-btn {
   flex: 0 0 auto;
-  padding: 3px 9px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: #0284c7;
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
 }
 
@@ -2927,7 +2927,7 @@ button:focus-visible {
 }
 
 .help-group-title {
-  font-size: 12px;
+  font-size: 14.5px;
   font-weight: 900;
   color: var(--candy-pink-dark);
   padding: 2px 4px 0;
@@ -2978,24 +2978,24 @@ button:focus-visible {
 }
 
 .help-text strong {
-  font-size: 11px;
+  font-size: 13.5px;
   color: var(--ink);
 }
 
 .help-text span {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 .help-rule-box {
-  padding: 7px 9px;
+  padding: 9px 11px;
   border-radius: 12px;
   background: #fff;
   border: 1.5px solid #f0e2d2;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.52;
   color: var(--ink);
 }
 
@@ -3045,31 +3045,31 @@ button:focus-visible {
 }
 
 .lv-card-num {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
   color: var(--ink);
 }
 
 .lv-card-stars {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 1px;
 }
 
 .lv-card-meta {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ink-soft);
   text-align: center;
 }
 
 .levels-rule-note {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 800;
   color: var(--ink-soft);
   background: #fff8eb;
   border: 1px solid #f5dfc0;
   border-radius: 10px;
-  padding: 5px 8px;
+  padding: 6px 9px;
 }
 
 /* ==========================================================================
@@ -3083,11 +3083,11 @@ button:focus-visible {
 }
 
 .chapter-tab {
-  padding: 5px 2px;
+  padding: 6px 2px;
   border-radius: 10px;
   background: #fff;
   border: 1.5px solid #eadbcf;
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 900;
   color: var(--ink-soft);
   text-align: center;
@@ -3250,15 +3250,15 @@ button:focus-visible {
   border-radius: 999px;
   background: linear-gradient(90deg, #ff7fa8, #ffaa6b);
   color: #fff;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 900;
   box-shadow: 0 2px 5px rgba(214, 80, 120, 0.3);
 }
 
 .story-text {
-  font-size: 14.5px;
+  font-size: 17px;
   font-weight: 800;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ink);
   text-align: left;
 }
@@ -3267,7 +3267,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--ink-soft);
 }

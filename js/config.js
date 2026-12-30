@@ -198,9 +198,16 @@ export const GRAVITY_LABELS = {
 };
 
 export const BGM_STYLES = [
-  { id: 0, code: "A", name: "A 陽光烏克麗麗" },
-  { id: 1, code: "B", name: "B 輕快木琴" },
-  { id: 2, code: "C", name: "C 慵懶 Bossa" },
+  { id: 0, code: "1", name: "01 陽光烏克麗麗" },
+  { id: 1, code: "2", name: "02 輕快木琴" },
+  { id: 2, code: "3", name: "03 慵懶 Bossa" },
+  { id: 3, code: "4", name: "04 八音盒星夜" },
+  { id: 4, code: "5", name: "05 海邊微風" },
+  { id: 5, code: "6", name: "06 森林圓舞曲" },
+  { id: 6, code: "7", name: "07 雲端鋼琴" },
+  { id: 7, code: "8", name: "08 糖果跳跳糖" },
+  { id: 8, code: "9", name: "09 冬雪暖泉" },
+  { id: 9, code: "10", name: "10 彩虹嘉年華" },
 ];
 
 export const SEASONS = [

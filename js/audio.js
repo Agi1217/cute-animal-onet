@@ -2,7 +2,7 @@
  * 萌寵連連看 Cute Animal Onet — Web Audio API 零依賴音效與配樂引擎
  * - 首次 pointerdown 自動喚醒 AudioContext（支援 iOS Safari）
  * - 清脆 SFX 合成器（0.08s – 0.25s）與五聲音階連擊升調
- * - 3 種輕快循環 BGM（陽光烏克麗麗 / 輕快木琴 / 慵懶 Bossa）
+ * - 10 首輕快循環 BGM（每關不同曲目，並自動連續輪播 1→2→...→10→1）
  * - 預留外部 MP3 載入接口（registerExternalBgm）
  */
 
@@ -33,6 +33,8 @@ export class AudioEngine {
     this.schedulerTimer = null;
     this.nextStepTime = 0;
     this.stepIndex = 0;
+    this.onTrackChange = null;
+    this.autoAdvanceSteps = 64; // 每首播放 2 輪 (64 拍) 後自動接續下一首
 
     // 外部 MP3 預留接口（BGM / 動物叫聲）
     this.externalUrls = new Map();
@@ -225,22 +227,210 @@ export class AudioEngine {
   scheduleLoop() {
     if (!this.ctx || !this.isBgmPlaying || this.ctx.state !== "running") return;
     const lookahead = 0.28;
-    const stepDurations = [0.255, 0.235, 0.29]; // A: ~118bpm, B: ~128bpm, C: ~103bpm (8th notes)
+    const stepDurations = [
+      0.255, // 1: 陽光烏克麗麗 (~118bpm)
+      0.235, // 2: 輕快木琴 (~128bpm)
+      0.29,  // 3: 慵懶 Bossa (~103bpm)
+      0.278, // 4: 八音盒星夜 (~108bpm)
+      0.25,  // 5: 海邊微風 (~120bpm)
+      0.242, // 6: 森林圓舞曲 (~124bpm)
+      0.30,  // 7: 雲端鋼琴 (~100bpm)
+      0.22,  // 8: 糖果跳跳糖 (~136bpm)
+      0.312, // 9: 冬雪暖泉 (~96bpm)
+      0.228, // 10: 彩虹嘉年華 (~132bpm)
+    ];
     const baseStep = stepDurations[this.styleIndex] || 0.25;
     // 時間剩餘 <= 30% 時，BGM 自動加速 14% 營造刺激感
     const stepDur = this.urgentTempo ? baseStep * 0.86 : baseStep;
 
     while (this.nextStepTime < this.ctx.currentTime + lookahead) {
       const step = this.stepIndex % 32;
-      if (this.styleIndex === 0) {
-        this.playUkuleleStep(step, this.nextStepTime, stepDur);
-      } else if (this.styleIndex === 1) {
-        this.playMarimbaStep(step, this.nextStepTime, stepDur);
-      } else {
-        this.playBossaStep(step, this.nextStepTime, stepDur);
-      }
+      this.playTrackStep(this.styleIndex, step, this.nextStepTime, stepDur);
       this.nextStepTime += stepDur;
       this.stepIndex++;
+
+      // 連續播放 10 首歌曲：播完 2 輪自動無縫切到下一首！
+      if (this.stepIndex >= this.autoAdvanceSteps) {
+        this.stepIndex = 0;
+        this.styleIndex = (this.styleIndex + 1) % BGM_STYLES.length;
+        if (typeof this.onTrackChange === "function") {
+          this.onTrackChange(this.getStyleMeta());
+        }
+      }
+    }
+  }
+
+  playTrackStep(idx, step, time, stepDur) {
+    if (idx === 0) return this.playUkuleleStep(step, time, stepDur);
+    if (idx === 1) return this.playMarimbaStep(step, time, stepDur);
+    if (idx === 2) return this.playBossaStep(step, time, stepDur);
+    if (idx === 3) return this.playMusicBoxStep(step, time, stepDur);
+    if (idx === 4) return this.playBreezeStep(step, time, stepDur);
+    if (idx === 5) return this.playWaltzStep(step, time, stepDur);
+    if (idx === 6) return this.playCloudPianoStep(step, time, stepDur);
+    if (idx === 7) return this.playCandyChipStep(step, time, stepDur);
+    if (idx === 8) return this.playOnsenKotoStep(step, time, stepDur);
+    return this.playCarnivalStep(step, time, stepDur);
+  }
+
+  // Track 4: 八音盒星夜 (D - A - Bm - G)
+  playMusicBoxStep(step, time, stepDur) {
+    const chords = [
+      [62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62],
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    const chord = chords[bar];
+    if (beat === 0 || beat === 4) {
+      this.playTone(midiToFreq(chord[0] - 12), time, stepDur * 2.4, 0.1, "sine");
+    }
+    const arp = [0, 1, 2, 1, 2, 0, 1, 2][beat];
+    this.playPluck(midiToFreq(chord[arp] + 12), time, stepDur * 1.9, 0.08, "sine");
+    const melody = {
+      0: 81, 3: 78, 4: 76, 6: 74,
+      8: 73, 11: 76, 12: 81, 14: 78,
+      16: 74, 19: 78, 20: 83, 22: 81,
+      24: 79, 26: 78, 28: 76, 30: 74,
+    };
+    if (melody[step] !== undefined) {
+      this.playPluck(midiToFreq(melody[step]), time, stepDur * 2.1, 0.1, "triangle");
+    }
+  }
+
+  // Track 5: 海邊微風 (Eb - Bb - Cm - Ab)
+  playBreezeStep(step, time, stepDur) {
+    const chords = [
+      [63, 67, 70], [58, 62, 65], [60, 63, 67], [56, 60, 63],
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if ([0, 3, 5, 7].includes(beat)) {
+      chords[bar].forEach((n, i) => {
+        this.playPluck(midiToFreq(n), time + i * 0.012, stepDur * 1.3, 0.07, "triangle");
+      });
+    }
+    if (beat === 0 || beat === 4) {
+      this.playTone(midiToFreq(chords[bar][0] - 12), time, stepDur * 1.8, 0.13, "sine");
+    }
+    const lead = {
+      0: 75, 2: 79, 4: 82, 6: 79,
+      8: 77, 10: 79, 12: 74, 14: 75,
+      16: 75, 18: 79, 20: 80, 22: 79,
+      24: 77, 26: 75, 28: 72, 30: 70,
+    };
+    if (lead[step] !== undefined) {
+      this.playPluck(midiToFreq(lead[step]), time, stepDur * 1.5, 0.105, "sine");
+    }
+  }
+
+  // Track 6: 森林圓舞曲 (A - F#m - D - E)
+  playWaltzStep(step, time, stepDur) {
+    const roots = [57, 54, 50, 52];
+    const triads = [
+      [61, 64, 69], [57, 61, 66], [54, 57, 62], [56, 59, 64],
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if (beat === 0 || beat === 4) {
+      this.playTone(midiToFreq(roots[bar] - 12), time, stepDur * 1.4, 0.14, "triangle");
+    } else if (beat === 2 || beat === 6) {
+      triads[bar].forEach((n) => this.playPluck(midiToFreq(n), time, stepDur * 1.0, 0.06, "sine"));
+    }
+    const melody = {
+      0: 76, 2: 73, 4: 76, 6: 81,
+      8: 78, 10: 76, 12: 73, 14: 71,
+      16: 74, 18: 76, 20: 78, 22: 81,
+      24: 80, 26: 76, 28: 74, 30: 73,
+    };
+    if (melody[step] !== undefined) {
+      this.playPluck(midiToFreq(melody[step]), time, stepDur * 1.3, 0.105, "triangle");
+    }
+  }
+
+  // Track 7: 雲端鋼琴 (Bbmaj7 - Gm7 - Ebmaj7 - F7)
+  playCloudPianoStep(step, time, stepDur) {
+    const chords = [
+      [58, 62, 65, 69], [55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 63],
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if (beat === 0) {
+      chords[bar].forEach((n, i) => {
+        this.playTone(midiToFreq(n), time + i * 0.02, stepDur * 5.2, 0.058, "sine");
+      });
+    } else if (beat === 4) {
+      this.playTone(midiToFreq(chords[bar][2] + 12), time, stepDur * 2.5, 0.065, "sine");
+    }
+    const lead = {
+      1: 77, 4: 74, 6: 72,
+      9: 74, 12: 77, 14: 79,
+      17: 75, 20: 74, 22: 70,
+      25: 72, 28: 75, 30: 77,
+    };
+    if (lead[step] !== undefined) {
+      this.playTone(midiToFreq(lead[step]), time, stepDur * 2.3, 0.08, "triangle");
+    }
+  }
+
+  // Track 8: 糖果跳跳糖 (C - F - G - C 輕巧可愛遊戲風)
+  playCandyChipStep(step, time, stepDur) {
+    const bass = [48, 53, 55, 48];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if (beat % 2 === 0) {
+      this.playPluck(midiToFreq(bass[bar] + (beat % 4 === 2 ? 7 : 0)), time, stepDur * 0.72, 0.095, "triangle");
+    }
+    const melody = [
+      72, 76, 79, 84, 79, 76, 74, 76,
+      77, 81, 84, 81, 79, 77, 74, 72,
+      74, 79, 83, 79, 77, 74, 71, 74,
+      72, 76, 79, 81, 79, 76, 74, 72,
+    ];
+    if (step % 2 === 0 || step % 8 === 3 || step % 8 === 7) {
+      this.playPluck(midiToFreq(melody[step]), time, stepDur * 0.78, 0.085, "triangle");
+    }
+  }
+
+  // Track 9: 冬雪暖泉 (G 五聲療癒系古箏感)
+  playOnsenKotoStep(step, time, stepDur) {
+    const bass = [43, 47, 45, 40];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if (beat === 0) {
+      this.playTone(midiToFreq(bass[bar]), time, stepDur * 4.2, 0.11, "sine");
+    }
+    const penta = [
+      67, 71, 74, 76, 74, 71, 69, 67,
+      71, 74, 79, 76, 74, 71, 67, 64,
+      69, 71, 74, 76, 79, 76, 74, 71,
+      67, 69, 71, 74, 71, 69, 67, 62,
+    ];
+    if ([0, 2, 3, 5, 6].includes(beat)) {
+      this.playPluck(midiToFreq(penta[step]), time, stepDur * 1.9, 0.088, "triangle");
+    }
+  }
+
+  // Track 10: 彩虹嘉年華 (G - D - Em - C 歡樂派對)
+  playCarnivalStep(step, time, stepDur) {
+    const chords = [
+      [55, 59, 62], [50, 54, 57], [52, 55, 59], [48, 52, 55],
+    ];
+    const bar = Math.floor(step / 8);
+    const beat = step % 8;
+    if ([0, 2, 4, 6].includes(beat)) {
+      this.playTone(midiToFreq(chords[bar][0] - (beat % 4 === 0 ? 12 : 0)), time, stepDur * 0.8, 0.115, "sine");
+    }
+    if ([1, 3, 5, 7].includes(beat)) {
+      chords[bar].forEach((n) => this.playPluck(midiToFreq(n + 12), time, stepDur * 0.65, 0.055, "triangle"));
+    }
+    const melody = {
+      0: 79, 2: 83, 3: 86, 4: 84, 6: 83,
+      8: 81, 10: 78, 12: 81, 14: 86,
+      16: 83, 18: 79, 20: 83, 22: 81,
+      24: 79, 25: 81, 26: 83, 28: 86, 30: 79,
+    };
+    if (melody[step] !== undefined) {
+      this.playPluck(midiToFreq(melody[step]), time, stepDur * 1.05, 0.11, "sine");
     }
   }
 
